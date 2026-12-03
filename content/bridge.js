@@ -154,27 +154,6 @@
       { passive: true }
     );
 
-    // ---- puntero: en la grabación nítida el cursor no sale en las fotos, así que se avisa
-    //      su posición y el simulador lo dibuja encima de la pantalla -----------------------
-    let ptrOn = false;
-    let ptrPending = false;
-    let ptrLast = null;
-    const ptrSend = (e, hide) => {
-      if (!ptrOn) return;
-      ptrLast = hide ? { hide: true } : { x: e.clientX, y: e.clientY, down: (e.buttons & 1) === 1 };
-      if (ptrPending) return;
-      ptrPending = true;
-      requestAnimationFrame(() => {
-        ptrPending = false;
-        if (ptrLast) send({ type: 'bolsillo-ptr', ...ptrLast });
-      });
-    };
-    for (const type of ['mousemove', 'mousedown', 'mouseup']) {
-      window.addEventListener(type, (e) => e.isTrusted && ptrSend(e, false), true);
-    }
-    // mouseout sin destino = el puntero salió de la página (mouseleave llegaría por cada elemento).
-    document.addEventListener('mouseout', (e) => !e.relatedTarget && ptrSend(e, true), true);
-
     // ---- órdenes del simulador para la captura de página completa ---------------
     let fixedEls = [];
     const setFixed = (mode) => {
@@ -217,9 +196,6 @@
         return true; // respuesta asíncrona
       } else if (msg.cmd === 'fixed') {
         setFixed(msg.mode);
-        respond({ ok: true });
-      } else if (msg.cmd === 'ptr') {
-        ptrOn = !!msg.on;
         respond({ ok: true });
       } else if (msg.cmd === 'key') {
         // Una tecla del teclado en pantalla: se escribe en el campo que tiene el foco.

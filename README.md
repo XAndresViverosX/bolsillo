@@ -40,7 +40,7 @@ Sirve para dos cosas: revisar cómo se comporta un sitio en pantallas pequeñas 
 - Página completa de arriba abajo.
 - Fondo y sombra opcionales.
 - Editor de anotaciones: flechas, recuadros, resaltados, texto y números.
-- Video MP4 (H.264) recortado al equipo, en dos modos: fluido, a 30 o 60 fps, y nítido, que dibuja la página al doble de densidad a cambio de menos cuadros.
+- Video MP4 (H.264) a 30 o 60 fps, recortado al equipo.
 
 <img src="docs/captura.png" alt="Captura con marco, fondo y sombra" width="300">
 
@@ -96,7 +96,7 @@ La extensión abre una página propia y carga el sitio en un `iframe` del tamañ
 - Envía el User-Agent del dispositivo y lo expone también en `navigator`.
 - Inyecta dos scripts en la página simulada: uno convierte el mouse en toques y desplazamiento, el otro avisa al simulador del color de la página, el foco de los campos y el desplazamiento.
 
-Las capturas a 2x y 3x se hacen agrandando la página un momento y fotografiándola por partes con `captureVisibleTab`. El video tiene dos caminos. El modo fluido usa `getDisplayMedia` con recorte por región: llega a 60 fps, pero una captura de pestaña nunca trae más pixeles que los que el equipo ocupa en el monitor. El modo nítido usa `chrome.debugger`: sube la densidad de la pestaña con `Emulation.setDeviceMetricsOverride` y toma fotos de la zona del equipo con `Page.captureScreenshot`, una tras otra. Sale con el doble de detalle y menos cuadros por segundo (entre 10 y 30, según el computador). En los dos, WebCodecs codifica en H.264 y [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) escribe el archivo.
+Las capturas a 2x y 3x se hacen agrandando la página un momento y fotografiándola por partes con `captureVisibleTab`. El video usa `getDisplayMedia` con recorte por región, WebCodecs para codificar en H.264 y [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) para escribir el archivo.
 
 No envía datos a ningún servidor. Las preferencias se guardan en el almacenamiento local del navegador.
 
@@ -125,13 +125,11 @@ El catálogo está en [`lib/devices.js`](lib/devices.js). Cada equipo se define 
 - Algunos sitios detectan que están dentro de un marco y se niegan a cargar (ciertos inicios de sesión y pasarelas de pago).
 - Los eventos de puntero siguen diciendo `mouse`; lo táctil se simula con eventos `touch*`.
 - No simula el modo oscuro del sistema ni una red lenta.
-- El video nítido no llega a 60 fps y, mientras graba, la página puede perder algún toque o arrastre. El cursor del sistema no sale en él: Bolsillo dibuja el dedo encima.
+- El video sale con el detalle que cabe en el monitor: una grabación de pestaña no trae más pixeles que los que el equipo ocupa en pantalla.
 
 ## Permisos
 
 Al instalarla, el navegador avisa que puede leer y modificar datos en todos los sitios. Lo necesita para quitar las cabeceras y para inyectar los scripts, y solo actúa en la pestaña del simulador.
-
-El permiso `debugger` se usa únicamente para el video nítido, y solo sobre la pestaña del simulador. Mientras graba, el navegador muestra una barra avisando que Bolsillo está depurando esa pestaña; se quita al detener.
 
 ## Licencia
 

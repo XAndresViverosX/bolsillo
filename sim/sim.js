@@ -3,7 +3,7 @@ import { buildFrame, buildMini } from '../lib/frame.js';
 import { screenLayout, ppi } from '../lib/chrome.js';
 import { buildKeyboard, keyboardHeight, keyboardClass } from '../lib/keyboard.js';
 import { openAnnotator } from './annotate.js';
-import { recordMp4, mp4Available, recordSharp, sharpAvailable } from './recorder.js';
+import { recordMp4, mp4Available } from './recorder.js';
 
 const PREFIX = '__bolsillo__:';
 const PREFS_KEY = 'prefs2';
@@ -62,7 +62,6 @@ const prefs = {
   recQuality: 'alta',
   recFormat: 'mp4',
   recScale: 2,
-  recMode: 'fluido',
   capBgColor: '#dfe3ea',
 };
 
@@ -88,7 +87,6 @@ const state = {
   collapsed: false,
   scrollQuietUntil: 0,
   rec: null,
-  finger: null,
 };
 
 // ------------------------------------------------------------------ utilidades
@@ -941,10 +939,7 @@ function renderSettings() {
   markSeg(el.segRecQ, prefs.recQuality);
   markSeg(el.segRecFmt, prefs.recFormat);
   markSeg($('segRecScale'), prefs.recScale);
-  markSeg($('segRecMode'), prefs.recMode);
-  $('recModeHint').textContent = prefs.recMode === 'nitido'
-    ? 'Nítido: la página se dibuja al doble de densidad y el video sale con detalle real, pero a menos cuadros por segundo, y mientras graba la página puede perder algún toque o arrastre. El navegador muestra una barra de depuración hasta que detienes.'
-    : 'Fluido: hasta 60 cuadros por segundo, con el detalle que cabe en tu pantalla.';
+
   el.chkTouch.checked = !!prefs.touch;
   el.chkKbAuto.checked = !!prefs.kbAuto;
   el.chkCollapse.checked = !!prefs.collapse;
@@ -1280,10 +1275,6 @@ async function stopRecord() {
   }
   rec.stream.getTracks().forEach((t) => t.stop());
   document.body.classList.remove('recording');
-  if (rec.sharp) {
-    pageCmd({ cmd: 'ptr', on: false });
-    if (state.finger) state.finger.hidden = true;
-  }
   el.recTime.textContent = 'Grabar';
   el.recTime.classList.remove('on');
   if (cancelled) {
@@ -1358,106 +1349,12 @@ function recordWebm(stream, bitrate) {
     });
 }
 
-// En la grabación nítida el dedo también se dibuja sobre las barras y el teclado del simulador.
-function fingerOverChrome(e) {
-  const f = state.finger;
-  if (!f || !state.rec || !state.rec.sharp) return;
-  if (e.type === 'mouseleave') {
-    f.hidden = true;
-    return;
-  }
-  if (e.target.tagName === 'IFRAME') return; // sobre la página avisa la propia página
-  const r = el.screen.getBoundingClientRect();
-  const k = r.width / el.screen.offsetWidth || 1;
-  f.hidden = false;
-  f.style.left = (e.clientX - r.left) / k + 'px';
-  f.style.top = (e.clientY - r.top) / k + 'px';
-  f.classList.toggle('down', (e.buttons & 1) === 1);
-}
-
-function recStartUi(rec) {
-  rec.t0 = Date.now();
-  el.btnRec.setAttribute('aria-pressed', 'true');
-  el.recTime.classList.add('on');
-  el.btnRecStop.hidden = !document.body.classList.contains('present');
-  const tick = () => {
-    const s = Math.floor((Date.now() - rec.t0) / 1000);
-    const txt = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-    el.recTime.textContent = txt;
-    el.recFloatTime.textContent = 'Detener ' + txt;
-  };
-  tick();
-  rec.timer = setInterval(tick, 500);
-}
-
-// Grabación nítida: fotos a doble densidad por el protocolo de depuración. Devuelve false si no arrancó.
-async function startSharpRecord() {
-  const rec = { stream: { getTracks: () => [] }, raf: 0, timer: 0, t0: 0, finish: null, ext: 'mp4', describe: () => '', sharp: true };
-  state.rec = rec;
-  el.btnRec.setAttribute('aria-pressed', 'true');
-  el.recTime.classList.add('on');
-  el.recTime.textContent = 'Iniciando';
-  const bg = prefs.capBg === 'custom' ? prefs.capBgColor : CAP_BGS[prefs.capBg] ? CAP_BGS[prefs.capBg][0] : '';
-  el.recArea.style.background = bg || getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#0b0d11';
-  document.body.classList.add('recording');
-  // El cursor no sale en las fotos: la página avisa dónde está y se dibuja encima.
-  if (!state.finger) {
-    state.finger = h('div', 'rec-finger');
-    state.finger.hidden = true;
-    el.screen.appendChild(state.finger);
-    for (const type of ['mousemove', 'mousedown', 'mouseup', 'mouseleave']) el.screen.addEventListener(type, fingerOverChrome);
-  }
-  pageCmd({ cmd: 'ptr', on: true });
-  try {
-    const native = window.devicePixelRatio;
-    const density = Math.min(3, Math.max(2, Math.round(native * 2)));
-    const sharp = await recordSharp({
-      tabId: state.tabId,
-      density,
-      fps: 30,
-      quality: prefs.recQuality,
-      onEnd: () => {
-        if (state.rec === rec) stopRecord();
-      },
-      getClip: () => {
-        const r = el.recArea.getBoundingClientRect();
-        return { x: r.left, y: r.top, width: r.width, height: r.height };
-      },
-    });
-    if (state.rec !== rec) {
-      sharp.finish().catch(() => {});
-      return true;
-    }
-    rec.finish = sharp.finish;
-    rec.describe = () => {
-      const i = sharp.info();
-      return `MP4 nítido ${i.width} × ${i.height} (${comma(i.density)}x), ${comma(i.fps)} cuadros por segundo, ${i.constant ? 'calidad constante' : 'tasa variable'}, ${i.hardware ? 'GPU' : 'CPU'}`;
-    };
-    recStartUi(rec);
-    return true;
-  } catch (e) {
-    console.warn('Bolsillo: no se pudo grabar en modo nítido, se usa el fluido.', e);
-    if (state.rec === rec) state.rec = null;
-    document.body.classList.remove('recording');
-    pageCmd({ cmd: 'ptr', on: false });
-    if (state.finger) state.finger.hidden = true;
-    el.btnRec.setAttribute('aria-pressed', 'false');
-    el.recTime.textContent = 'Grabar';
-    el.recTime.classList.remove('on');
-    toast('El modo nítido no arrancó (' + e.message + '). Se graba en modo fluido.');
-    return false;
-  }
-}
-
 async function toggleRecord() {
   if (state.rec) {
     stopRecord();
     return;
   }
   closePopover();
-  if (prefs.recMode === 'nitido' && prefs.recFormat !== 'webm' && sharpAvailable()) {
-    if (await startSharpRecord()) return;
-  }
   const fps = Number(prefs.recFps) === 30 ? 30 : 60;
   const bitrate = REC_BITRATE[prefs.recQuality] || REC_BITRATE.alta;
   let stream;
@@ -1847,7 +1744,6 @@ function bind() {
   segPref(el.segRecQ, 'recQuality');
   segPref(el.segRecFmt, 'recFormat');
   segPref($('segRecScale'), 'recScale', Number);
-  segPref($('segRecMode'), 'recMode');
   el.btnRecStop.addEventListener('click', stopRecord);
 
   el.btnFold.addEventListener('click', toggleFold);
@@ -1962,18 +1858,6 @@ function bind() {
     if (!msg || !sender.tab || sender.tab.id !== state.tabId) return;
     if (msg.type === 'bolsillo-theme') {
       setPageColor(msg.color, msg.bg);
-    } else if (msg.type === 'bolsillo-ptr') {
-      const f = state.finger;
-      if (!f) return;
-      if (msg.hide) {
-        f.hidden = true;
-        return;
-      }
-      const v = state.layout.view;
-      f.hidden = false;
-      f.style.left = v.x + msg.x + 'px';
-      f.style.top = v.y + msg.y + 'px';
-      f.classList.toggle('down', !!msg.down);
     } else if (msg.type === 'bolsillo-keyfx') {
       keyFx(String(msg.key), !!msg.down);
     } else if (msg.type === 'bolsillo-scroll') {
