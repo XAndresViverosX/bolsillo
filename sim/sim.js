@@ -87,6 +87,7 @@ const state = {
   collapsed: false,
   scrollQuietUntil: 0,
   rec: null,
+  pageTitle: '',
 };
 
 // ------------------------------------------------------------------ utilidades
@@ -731,6 +732,26 @@ function normalizeUrl(raw) {
   return (local.test(s) ? 'http://' : 'https://') + s;
 }
 
+// Nombre de la pestaña: "Bolsillo" y el título de la página simulada (o su dominio mientras llega).
+function setTabTitle() {
+  const page = state.url ? state.pageTitle || hostOf(state.url) : '';
+  document.title = page ? 'Bolsillo · ' + page : 'Bolsillo';
+}
+
+// Sale del simulador: la misma pestaña vuelve a la página normal, ya sin las reglas del equipo.
+async function exitSimulator() {
+  if (!/^https?:\/\//i.test(state.url || '')) {
+    toast('No hay una página cargada a la cual volver.');
+    return;
+  }
+  if (state.rec) await stopRecord();
+  const base = (state.tabId % 500000000) * 2;
+  try {
+    await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [base + 1, base + 2] });
+  } catch (_) {}
+  location.replace(state.url);
+}
+
 function setUrl(url) {
   const changedHost = hostOf(url) !== hostOf(state.url);
   state.url = url;
@@ -740,7 +761,7 @@ function setUrl(url) {
     if (url) u.searchParams.set('url', url);
     else u.searchParams.delete('url');
     history.replaceState(null, '', u);
-    document.title = url ? hostOf(url) + ' en Bolsillo' : 'Bolsillo';
+    setTabTitle();
   } catch (_) {}
   if (changedHost && state.frame) renderChrome();
 }
@@ -1749,6 +1770,7 @@ function bind() {
   el.btnFold.addEventListener('click', toggleFold);
   el.btnKb.addEventListener('click', toggleKeyboard);
   el.btnRec.addEventListener('click', toggleRecord);
+  $('btnExit').addEventListener('click', exitSimulator);
   el.btnDemo.addEventListener('click', () => setPresent(true));
   el.demoExit.addEventListener('click', () => setPresent(false));
   el.demoPrev.addEventListener('click', () => demoStep(-1));
@@ -1858,6 +1880,9 @@ function bind() {
     if (!msg || !sender.tab || sender.tab.id !== state.tabId) return;
     if (msg.type === 'bolsillo-theme') {
       setPageColor(msg.color, msg.bg);
+    } else if (msg.type === 'bolsillo-title') {
+      state.pageTitle = String(msg.title || '');
+      setTabTitle();
     } else if (msg.type === 'bolsillo-keyfx') {
       keyFx(String(msg.key), !!msg.down);
     } else if (msg.type === 'bolsillo-scroll') {

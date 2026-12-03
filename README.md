@@ -68,7 +68,7 @@ Para actualizar, reemplaza los archivos de esa carpeta y pulsa el botón de reca
 
 ## Usar
 
-Ve a la pestaña que quieres probar y haz clic en el ícono de Bolsillo. La página se abre en una pestaña nueva dentro del dispositivo. También puedes escribir la dirección en la barra del simulador; sirve `localhost`.
+Ve a la pestaña que quieres probar y haz clic en el ícono de Bolsillo. Esa misma pestaña pasa a mostrar la página dentro del dispositivo, y su nombre queda como "Bolsillo · título de la página". Para volver a la página normal usa el botón Salir de la barra o haz clic otra vez en el ícono. También puedes escribir la dirección en la barra del simulador; sirve `localhost`.
 
 Atajos, cuando el foco no está dentro de la página:
 

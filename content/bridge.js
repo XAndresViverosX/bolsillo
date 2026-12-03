@@ -125,6 +125,22 @@
         send({ type: 'bolsillo-theme', color, bg });
       } catch (_) {}
     };
+    // ---- título de la página, para el nombre de la pestaña ---------------------------
+    let lastTitle = null;
+    const reportTitle = () => {
+      const t = (document.title || '').trim().slice(0, 200);
+      if (t === lastTitle) return;
+      lastTitle = t;
+      send({ type: 'bolsillo-title', title: t });
+    };
+    const watchTitle = () => {
+      reportTitle();
+      // El <title> puede cambiar o crearse después (aplicaciones de una sola página).
+      if (document.head) new MutationObserver(reportTitle).observe(document.head, { childList: true, subtree: true, characterData: true });
+    };
+    document.addEventListener('DOMContentLoaded', watchTitle);
+    window.addEventListener('load', reportTitle);
+
     document.addEventListener('DOMContentLoaded', report);
     window.addEventListener('load', () => {
       report();

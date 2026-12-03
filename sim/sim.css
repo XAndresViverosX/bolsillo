@@ -306,6 +306,7 @@ body.finger .screen, body.finger .screen * { cursor: url("data:image/svg+xml,%3C
 .wide-btn:hover { background: var(--raise-2); }
 
 /* grabar */
+.exit-btn { gap: 7px; padding: 0 13px 0 11px; color: var(--text); font-weight: 550; cursor: pointer; }
 .rec-btn { gap: 8px; padding: 0 13px 0 11px; color: var(--text); font-weight: 550; font-variant-numeric: tabular-nums; cursor: pointer; }
 .rec-btn:hover { background: var(--solid); }
 .rec-dot { width: 11px; height: 11px; border-radius: 50%; background: #f0445a; display: block; }
