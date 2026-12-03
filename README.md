@@ -130,7 +130,13 @@ El catálogo está en [`lib/devices.js`](lib/devices.js). Cada equipo se define 
 
 Al instalarla, el navegador avisa que puede leer y modificar datos en todos los sitios. Lo necesita para quitar las cabeceras y para inyectar los scripts, y solo actúa en la pestaña del simulador.
 
+## Licencia
+
+[MIT](LICENSE). Puedes usarlo, modificarlo y distribuirlo conservando el aviso de autoría.
+
 ## Créditos
+
+Las piezas de terceros conservan su propia licencia:
 
 - Tipografía [Geist](https://github.com/vercel/geist-font), licencia SIL Open Font (`fonts/OFL.txt`).
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) de Vanilagy, licencia MIT (`lib/mp4-muxer.LICENSE.txt`).
