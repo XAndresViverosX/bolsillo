@@ -1,0 +1,6 @@
+GSAP 3.15.1 (https://gsap.com)
+Copyright 2026, GreenSock. All rights reserved.
+
+Se incluye sin cambios (solo se quitó la referencia al archivo .map).
+Se usa bajo la licencia estándar sin costo de GreenSock:
+https://gsap.com/standard-license

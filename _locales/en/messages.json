@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "Bolsillo: phone and tablet simulator"
+  },
+  "description": {
+    "message": "Open any page inside a phone or tablet with its real frame, and take screenshots and videos with or without the frame."
+  },
+  "action": {
+    "message": "Open this page in Bolsillo"
+  }
+}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="booting">
 <head>
   <meta charset="utf-8">
   <title>Bolsillo</title>
@@ -11,10 +11,10 @@
 <body data-theme="oscuro">
 
   <header class="bar" id="bar">
-    <div class="brand" title="Bolsillo">
+    <button class="brand" id="brand" type="button" title="Bolsillo">
       <img src="../icons/logo-mini.svg" alt="" width="30" height="30">
       <span>Bolsillo</span>
-    </div>
+    </button>
     <div class="pill pill-nav">
       <button class="btn" id="btnBack" type="button" title="Atrás" aria-label="Atrás">
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
@@ -164,100 +164,156 @@
     <button type="button" role="menuitem" data-shot="screen-copy">Copiar solo la pantalla</button>
   </div>
 
-  <!-- Ajustes -->
-  <section class="popover settings" id="settingsPanel" role="dialog" aria-label="Ajustes" hidden>
-    <div class="field">
-      <span class="field-label" id="lblFinish">Acabado</span>
-      <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="lblFinish"></div>
+  <!-- Ajustes: panel lateral -->
+  <section class="popover drawer" id="settingsPanel" role="dialog" aria-labelledby="settingsTitle" hidden>
+    <header class="drawer-head">
+      <h2 id="settingsTitle">Ajustes</h2>
+      <button class="btn" id="btnSettingsClose" type="button" title="Cerrar" aria-label="Cerrar">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg>
+      </button>
+    </header>
+    <div class="drawer-body">
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2.5" width="8" height="15" rx="2.2"/><path d="M9 4.8h2"/></svg>Equipo</h3>
+        <div class="field">
+          <span class="field-label" id="lblFinish">Acabado</span>
+          <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="lblFinish"></div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lblZoom">Tamaño en pantalla</span>
+          <div class="seg" id="segZoom" role="radiogroup" aria-labelledby="lblZoom">
+            <button type="button" data-v="fit">Ajustar</button>
+            <button type="button" data-v="50">50 %</button>
+            <button type="button" data-v="75">75 %</button>
+            <button type="button" data-v="100">100 %</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lblTheme">Fondo del simulador</span>
+          <div class="seg" id="segTheme" role="radiogroup" aria-labelledby="lblTheme">
+            <button type="button" data-v="oscuro">Oscuro</button>
+            <button type="button" data-v="claro">Claro</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2c0-.9.7-1.6 1.6-1.6h1.6l1-1.6h5.6l1 1.6h1.6c.9 0 1.6.7 1.6 1.6v6.6c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="10" cy="10.3" r="2.7"/></svg>Capturas</h3>
+        <div class="field">
+          <span class="field-label" id="lblRes">Resolución</span>
+          <div class="seg" id="segRes" role="radiogroup" aria-labelledby="lblRes">
+            <button type="button" data-v="1">1x</button>
+            <button type="button" data-v="2">2x</button>
+            <button type="button" data-v="3">3x</button>
+          </div>
+          <p class="hint" id="resHint"></p>
+        </div>
+        <div class="field">
+          <span class="field-label" id="lblCapBg">Fondo con marco</span>
+          <div class="swatches" id="capBgs" role="radiogroup" aria-labelledby="lblCapBg">
+            <button type="button" class="swatch sw-none" data-v="none" title="Transparente" aria-label="Transparente"></button>
+            <button type="button" class="swatch" data-v="white" style="background:#fff" title="Blanco" aria-label="Blanco"></button>
+            <button type="button" class="swatch" data-v="light" style="background:#eef0f4" title="Gris claro" aria-label="Gris claro"></button>
+            <button type="button" class="swatch" data-v="gray" style="background:#c8ccd3" title="Gris" aria-label="Gris"></button>
+            <button type="button" class="swatch" data-v="ink" style="background:#12141a" title="Negro" aria-label="Negro"></button>
+            <label class="swatch sw-custom" title="Otro color"><input type="color" id="capBgColor" aria-label="Otro color de fondo"></label>
+          </div>
+          <p class="hint">Con fondo, la captura lleva margen y sombra. También se usa en los videos.</p>
+        </div>
+        <label class="switch-row">
+          <input type="checkbox" id="chkAnnotate">
+          <span>Anotar antes de guardar<small>Abre el editor de flechas, recuadros y texto cada vez que capturas.</small></span>
+        </label>
+      </section>
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="10.5" height="10" rx="2"/><path d="m13 8.5 4.5-2.5v8L13 11.5"/></svg>Video</h3>
+        <div class="field">
+          <span class="field-label">Cuadros por segundo</span>
+          <div class="seg" id="segFps" role="radiogroup" aria-label="Cuadros por segundo">
+            <button type="button" data-v="30">30 fps</button>
+            <button type="button" data-v="60">60 fps</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="field-label">Calidad</span>
+          <div class="seg" id="segRecQ" role="radiogroup" aria-label="Calidad del video">
+            <button type="button" data-v="normal">Normal</button>
+            <button type="button" data-v="alta">Alta</button>
+            <button type="button" data-v="max">Máxima</button>
+          </div>
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <span class="field-label">Formato</span>
+            <div class="seg" id="segRecFmt" role="radiogroup" aria-label="Formato del video">
+              <button type="button" data-v="mp4">MP4</button>
+              <button type="button" data-v="webm">WebM</button>
+            </div>
+          </div>
+          <div class="field">
+            <span class="field-label">Tamaño</span>
+            <div class="seg" id="segRecScale" role="radiogroup" aria-label="Tamaño del video">
+              <button type="button" data-v="1">Real</button>
+              <button type="button" data-v="2">2x</button>
+            </div>
+          </div>
+        </div>
+        <p class="hint">El video sale con el detalle que cabe en tu pantalla. Para que salga más grande, graba en Demostración.</p>
+      </section>
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 9V4.2a1.4 1.4 0 0 1 2.8 0V9m0-1.2a1.4 1.4 0 0 1 2.8 0V9.5m0-.6a1.4 1.4 0 0 1 2.8 0v3.8a5 5 0 0 1-5 5h-.6a5 5 0 0 1-4-2l-2.2-3a1.4 1.4 0 0 1 2.1-1.8L7.5 12"/></svg>Comportamiento</h3>
+        <label class="switch-row">
+          <input type="checkbox" id="chkTouch">
+          <span>Usar el mouse como un dedo<small>Arrastrar desplaza con inercia y la página recibe eventos táctiles. Al cambiarlo se recarga.</small></span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chkKbAuto">
+          <span>Abrir el teclado al tocar un campo</span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chkCollapse">
+          <span>Encoger las barras del navegador al bajar<small>Como en el celular: la página gana alto al desplazarse.</small></span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chkFixedTime">
+          <span>Hora fija 9:41 en la barra de estado</span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chkIntro">
+          <span>Animación de entrada<small>El celular sale del bolsillo al abrir el simulador.</small></span>
+        </label>
+      </section>
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.2"/><path d="M2.8 10h14.4M10 2.8c2 2 3 4.4 3 7.2s-1 5.2-3 7.2c-2-2-3-4.4-3-7.2s1-5.2 3-7.2z"/></svg>Idioma · Language</h3>
+        <div class="seg" id="segLang" role="radiogroup" aria-label="Idioma · Language">
+          <button type="button" data-v="es">Español</button>
+          <button type="button" data-v="en">English</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M7 12h6"/></svg>Atajos</h3>
+        <dl class="keys">
+          <div><dt><kbd>R</kbd></dt><dd>Girar</dd></div>
+          <div><dt><kbd>D</kbd></dt><dd>Dispositivos</dd></div>
+          <div><dt><kbd>C</kbd></dt><dd>Capturar</dd></div>
+          <div><dt><kbd>A</kbd></dt><dd>Anotar</dd></div>
+          <div><dt><kbd>G</kbd></dt><dd>Grabar</dd></div>
+          <div><dt><kbd>P</kbd></dt><dd>Demostración</dd></div>
+          <div><dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dt><dd>Vistas</dd></div>
+          <div><dt><kbd>K</kbd></dt><dd>Teclado</dd></div>
+          <div><dt><kbd>S</kbd></dt><dd>Áreas seguras</dd></div>
+          <div><dt><kbd>I</kbd></dt><dd>Medidas</dd></div>
+          <div><dt><kbd>F</kbd></dt><dd>Plegar</dd></div>
+          <div><dt><kbd>Esc</kbd></dt><dd>Cerrar</dd></div>
+        </dl>
+        <p class="hint">Funcionan cuando el foco no está dentro de la página.</p>
+      </section>
     </div>
-    <div class="field">
-      <span class="field-label" id="lblZoom">Tamaño en pantalla</span>
-      <div class="seg" id="segZoom" role="radiogroup" aria-labelledby="lblZoom">
-        <button type="button" data-v="fit">Ajustar</button>
-        <button type="button" data-v="50">50 %</button>
-        <button type="button" data-v="75">75 %</button>
-        <button type="button" data-v="100">100 %</button>
-      </div>
-    </div>
-    <div class="field">
-      <span class="field-label" id="lblRes">Resolución de las capturas</span>
-      <div class="seg" id="segRes" role="radiogroup" aria-labelledby="lblRes">
-        <button type="button" data-v="1">1x</button>
-        <button type="button" data-v="2">2x</button>
-        <button type="button" data-v="3">3x</button>
-      </div>
-      <p class="hint" id="resHint"></p>
-    </div>
-    <div class="field">
-      <span class="field-label" id="lblCapBg">Fondo de las capturas con marco</span>
-      <div class="swatches" id="capBgs" role="radiogroup" aria-labelledby="lblCapBg">
-        <button type="button" class="swatch sw-none" data-v="none" title="Transparente" aria-label="Transparente"></button>
-        <button type="button" class="swatch" data-v="white" style="background:#fff" title="Blanco" aria-label="Blanco"></button>
-        <button type="button" class="swatch" data-v="light" style="background:#eef0f4" title="Gris claro" aria-label="Gris claro"></button>
-        <button type="button" class="swatch" data-v="ink" style="background:#12141a" title="Negro" aria-label="Negro"></button>
-        <button type="button" class="swatch" data-v="gray" style="background:#c8ccd3" title="Gris" aria-label="Gris"></button>
-        <label class="swatch sw-custom" title="Otro color"><input type="color" id="capBgColor" aria-label="Otro color de fondo"></label>
-      </div>
-      <p class="hint">Con fondo, la captura lleva margen y sombra. También se usa en los videos.</p>
-    </div>
-    <div class="field">
-      <span class="field-label">Video</span>
-      <div class="seg" id="segFps" role="radiogroup" aria-label="Cuadros por segundo">
-        <button type="button" data-v="30">30 fps</button>
-        <button type="button" data-v="60">60 fps</button>
-      </div>
-      <div class="seg" id="segRecQ" role="radiogroup" aria-label="Calidad del video">
-        <button type="button" data-v="normal">Normal</button>
-        <button type="button" data-v="alta">Alta</button>
-        <button type="button" data-v="max">Máxima</button>
-      </div>
-      <div class="seg" id="segRecFmt" role="radiogroup" aria-label="Formato del video">
-        <button type="button" data-v="mp4">MP4</button>
-        <button type="button" data-v="webm">WebM</button>
-      </div>
-      <div class="seg" id="segRecScale" role="radiogroup" aria-label="Tamaño del video">
-        <button type="button" data-v="1">Tamaño real</button>
-        <button type="button" data-v="2">Ampliado 2x</button>
-      </div>
-      <p class="hint">Un video no puede tener más detalle que el que cabe en tu pantalla: se graba al tamaño en que ves el equipo. Entra a la demostración con <kbd>P</kbd> para agrandarlo antes de grabar con <kbd>G</kbd>. "Ampliado 2x" lo duplica con un filtro suave para que no se vea borroso al reproducirlo en grande.</p>
-    </div>
-    <div class="field">
-      <span class="field-label" id="lblTheme">Fondo del simulador</span>
-      <div class="seg" id="segTheme" role="radiogroup" aria-labelledby="lblTheme">
-        <button type="button" data-v="oscuro">Oscuro</button>
-        <button type="button" data-v="claro">Claro</button>
-      </div>
-    </div>
-    <label class="switch-row">
-      <input type="checkbox" id="chkTouch">
-      <span>
-        Usar el mouse como un dedo
-        <small>Arrastrar desplaza con inercia, el cursor es un círculo y la página recibe eventos táctiles. Al cambiarlo se recarga.</small>
-      </span>
-    </label>
-    <label class="switch-row">
-      <input type="checkbox" id="chkKbAuto">
-      <span>Abrir el teclado al tocar un campo</span>
-    </label>
-    <label class="switch-row">
-      <input type="checkbox" id="chkCollapse">
-      <span>
-        Encoger las barras del navegador al bajar
-        <small>Como en el celular: la página gana alto al desplazarse.</small>
-      </span>
-    </label>
-    <label class="switch-row">
-      <input type="checkbox" id="chkAnnotate">
-      <span>
-        Anotar las capturas antes de guardar
-        <small>Abre el editor de flechas, recuadros y texto cada vez que capturas.</small>
-      </span>
-    </label>
-    <label class="switch-row">
-      <input type="checkbox" id="chkFixedTime">
-      <span>Hora fija 9:41 en la barra de estado</span>
-    </label>
-    <p class="hint keys">Atajos: <kbd>R</kbd> girar, <kbd>C</kbd> capturar, <kbd>A</kbd> capturar y anotar, <kbd>D</kbd> dispositivos, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vistas, <kbd>K</kbd> teclado, <kbd>S</kbd> áreas seguras, <kbd>I</kbd> medidas, <kbd>F</kbd> plegar, <kbd>P</kbd> demostración, <kbd>G</kbd> grabar. Funcionan cuando el foco no está dentro de la página.</p>
   </section>
 
   <!-- Crear dispositivo -->
@@ -299,6 +355,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="cap-note" id="capNote" hidden><b>Tomando la captura</b><span id="capNoteStep"></span><small>La página se agranda un momento para fotografiarla a más resolución.</small></div>
 
+  <script src="../lib/gsap.min.js"></script>
   <script type="module" src="sim.js"></script>
 </body>
 </html>

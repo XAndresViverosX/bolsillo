@@ -14,14 +14,17 @@
   <img src="https://img.shields.io/badge/Manifest_V3-4285F4?logo=googlechrome&logoColor=white&style=for-the-badge" alt="Manifest V3">
   <img src="https://img.shields.io/badge/WebCodecs-5B6CF9?style=for-the-badge" alt="WebCodecs">
   <img src="https://img.shields.io/badge/Canvas-151827?style=for-the-badge" alt="Canvas">
+  <img src="https://img.shields.io/badge/GSAP-0AE448?logo=greensock&logoColor=black&style=for-the-badge" alt="GSAP">
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.10.0-5B6CF9?style=flat-square" alt="versión 3.10.0">
+  <img src="https://img.shields.io/badge/versión-3.11.0-5B6CF9?style=flat-square" alt="versión 3.11.0">
   <img src="https://img.shields.io/badge/licencia-MIT-2EA44F?style=flat-square" alt="licencia MIT">
   <img src="https://img.shields.io/badge/sin_frameworks-ni_compilación-151827?style=flat-square" alt="sin frameworks ni compilación">
   <img src="https://img.shields.io/github/last-commit/XAndresViverosX/bolsillo?label=%C3%BAltimo%20cambio&color=5B6CF9&style=flat-square" alt="último cambio">
 </p>
+
+<p align="center"><sub>Español · English: la interfaz viene en los dos idiomas. <i>The interface is available in English (Settings → Language).</i></sub></p>
 
 <p align="center">
   <a href="#instalar">Instalar</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#qué-trae">Qué trae</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#usar">Usar y atajos</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#cómo-funciona">Cómo funciona</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#límites">Límites</a>
@@ -100,6 +103,10 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
 ### Demostración
 
 Un botón pone el simulador en pantalla completa, quita todos los controles y agranda el equipo. Solo queda un selector para cambiar de dispositivo, que se esconde solo; también sirven las flechas del teclado. Sirve para mostrarle un sitio a un cliente sin que se vea la herramienta.
+
+### Animaciones, ajustes e idioma
+
+Al abrir el simulador, el celular sale del bolsillo y el logo vuela a su lugar en la barra; al darle Salir, se guarda otra vez antes de volver a la página normal. Están hechas con GSAP y se apagan en Ajustes (o solas, si el sistema pide reducir el movimiento). Ajustes es un panel lateral con secciones, y ahí se cambia el idioma entre español e inglés.
 
 ### Medidas
 
@@ -192,5 +199,6 @@ Las piezas de terceros conservan su propia licencia:
 
 - Tipografía [Geist](https://github.com/vercel/geist-font), licencia SIL Open Font (`fonts/OFL.txt`).
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) de Vanilagy, licencia MIT (`lib/mp4-muxer.LICENSE.txt`).
+- [GSAP](https://gsap.com) de GreenSock, gratuito bajo su [licencia estándar](https://gsap.com/standard-license) (`lib/gsap.LICENSE.txt`).
 
 Los nombres de los dispositivos son marcas de sus fabricantes y se usan solo para identificar cada modelo. Bolsillo no está afiliada a ninguno.

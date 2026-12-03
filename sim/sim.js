@@ -4,6 +4,8 @@ import { screenLayout, ppi } from '../lib/chrome.js';
 import { buildKeyboard, keyboardHeight, keyboardClass } from '../lib/keyboard.js';
 import { openAnnotator } from './annotate.js';
 import { recordMp4, mp4Available } from './recorder.js';
+import { autoLang, setLang, getLang, startTranslator } from './i18n.js';
+import { playIntro, playExit } from './intro.js';
 
 const PREFIX = '__bolsillo__:';
 const PREFS_KEY = 'prefs2';
@@ -62,6 +64,8 @@ const prefs = {
   recQuality: 'alta',
   recFormat: 'mp4',
   recScale: 2,
+  intro: true,
+  lang: '',
   capBgColor: '#dfe3ea',
 };
 
@@ -170,7 +174,7 @@ function currentFinish() {
   const saved = prefs.finishes[d.id];
   return d.finishes.some((f) => f.hex === saved) ? saved : d.finishes[0].hex;
 }
-const comma = (v) => String(v).replace('.', ',');
+const comma = (v) => (getLang() === 'en' ? String(v) : String(v).replace('.', ','));
 const fmtInches = (v) => comma(Math.round(v * 10) / 10) + '″';
 function hostOf(url) {
   try {
@@ -564,7 +568,7 @@ function renderChrome() {
     const kb = h('div', keyboardClass({ ios, dark }),
       buildKeyboard({
         ios, numeric: state.kb.numeric && state.kb.open, safeB: L.safe.b, indicator: !d.home,
-        layer: state.kb.layer, shift: state.kb.shift,
+        layer: state.kb.layer, shift: state.kb.shift, en: getLang() === 'en',
       }));
     kb.style.height = kh + 'px';
     if (L.safe.l || L.safe.r) kb.style.padding = `0 ${L.safe.r}px 0 ${L.safe.l}px`;
@@ -733,6 +737,10 @@ function normalizeUrl(raw) {
 }
 
 // Nombre de la pestaña: "Bolsillo" y el título de la página simulada (o su dominio mientras llega).
+function currentLang() {
+  return prefs.lang === 'en' || prefs.lang === 'es' ? prefs.lang : autoLang();
+}
+
 function setTabTitle() {
   const page = state.url ? state.pageTitle || hostOf(state.url) : '';
   document.title = page ? 'Bolsillo · ' + page : 'Bolsillo';
@@ -745,6 +753,8 @@ async function exitSimulator() {
     return;
   }
   if (state.rec) await stopRecord();
+  closePopover();
+  await playExit();
   const base = (state.tabId % 500000000) * 2;
   try {
     await chrome.declarativeNetRequest.updateSessionRules({ removeRuleIds: [base + 1, base + 2] });
@@ -846,7 +856,18 @@ function placePopover(panel, anchor, align) {
 function closePopover() {
   const open = state.openPopover;
   if (!open) return;
-  open.panel.hidden = true;
+  if (open.panel.classList.contains('drawer')) {
+    // El panel lateral sale deslizándose; se oculta al terminar.
+    const p = open.panel;
+    p.classList.remove('open');
+    p.classList.add('closing');
+    setTimeout(() => {
+      if (p.classList.contains('closing')) {
+        p.classList.remove('closing');
+        p.hidden = true;
+      }
+    }, 190);
+  } else open.panel.hidden = true;
   open.anchor.setAttribute('aria-expanded', 'false');
   state.openPopover = null;
 }
@@ -855,7 +876,11 @@ function togglePopover(panel, anchor, align) {
   const same = state.openPopover && state.openPopover.panel === panel;
   closePopover();
   if (same) return false;
-  placePopover(panel, anchor, align);
+  if (panel.classList.contains('drawer')) {
+    panel.classList.remove('closing');
+    panel.hidden = false;
+    panel.classList.add('open');
+  } else placePopover(panel, anchor, align);
   anchor.setAttribute('aria-expanded', 'true');
   state.openPopover = { panel, anchor };
   return true;
@@ -966,6 +991,8 @@ function renderSettings() {
   el.chkCollapse.checked = !!prefs.collapse;
   el.chkFixedTime.checked = !!prefs.fixedTime;
   el.chkAnnotate.checked = !!prefs.annotate;
+  $('chkIntro').checked = prefs.intro !== false;
+  markSeg($('segLang'), currentLang());
   el.capBgColor.value = prefs.capBgColor;
   el.capBgs.querySelectorAll('.swatch').forEach((b) => {
     const v = b.dataset.v || 'custom';
@@ -1734,6 +1761,19 @@ function bind() {
     prefs.annotate = el.chkAnnotate.checked;
     savePrefs();
   });
+  $('chkIntro').addEventListener('change', () => {
+    prefs.intro = $('chkIntro').checked;
+    savePrefs();
+  });
+  $('segLang').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || b.dataset.v === currentLang()) return;
+    prefs.lang = b.dataset.v;
+    savePrefs();
+    // Se recarga el simulador para que todo salga en el idioma nuevo.
+    setTimeout(() => location.reload(), 120);
+  });
+  $('btnSettingsClose').addEventListener('click', closePopover);
   el.chkFixedTime.addEventListener('change', () => {
     prefs.fixedTime = el.chkFixedTime.checked;
     savePrefs();
@@ -1771,6 +1811,7 @@ function bind() {
   el.btnKb.addEventListener('click', toggleKeyboard);
   el.btnRec.addEventListener('click', toggleRecord);
   $('btnExit').addEventListener('click', exitSimulator);
+  $('brand').addEventListener('click', () => playIntro());
   el.btnDemo.addEventListener('click', () => setPresent(true));
   el.demoExit.addEventListener('click', () => setPresent(false));
   el.demoPrev.addEventListener('click', () => demoStep(-1));
@@ -1910,6 +1951,11 @@ async function init() {
   state.tabId = tab.id;
   state.windowId = tab.windowId;
   await loadPrefs();
+  setLang(currentLang());
+  startTranslator();
+  // La entrada arranca ya, mientras se arma el simulador detrás.
+  if (prefs.intro !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches) playIntro();
+  document.documentElement.classList.remove('booting');
   state.device = findDevice(prefs.deviceId);
   state.landscape = !!prefs.landscape;
   document.body.dataset.theme = prefs.theme === 'claro' ? 'claro' : 'oscuro';
@@ -1936,4 +1982,5 @@ async function init() {
   renderSettings();
 }
 
+setTimeout(() => document.documentElement.classList.remove('booting'), 2500);
 init();

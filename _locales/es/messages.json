@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "Bolsillo: simulador de celulares y tablets"
+  },
+  "description": {
+    "message": "Abre cualquier página dentro de un celular o tablet con su marco real y saca capturas y videos con o sin marco."
+  },
+  "action": {
+    "message": "Abrir esta página en Bolsillo"
+  }
+}
