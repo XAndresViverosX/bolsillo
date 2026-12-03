@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Bolsillo</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="../icons/icon32.png">
+  <link rel="stylesheet" href="sim.css">
+</head>
+<body data-theme="oscuro">
+
+  <header class="bar" id="bar">
+    <div class="pill pill-nav">
+      <button class="btn" id="btnBack" type="button" title="Atrás" aria-label="Atrás">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+      </button>
+      <button class="btn" id="btnFwd" type="button" title="Adelante" aria-label="Adelante">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
+      </button>
+      <button class="btn" id="btnReload" type="button" title="Recargar" aria-label="Recargar">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.7-4"/><path d="M14.5 3v3.5H11"/></svg>
+      </button>
+      <form id="urlForm" class="url-form" autocomplete="off">
+        <label class="sr" for="url">Dirección de la página</label>
+        <input id="url" type="text" inputmode="url" spellcheck="false" placeholder="Escribe una dirección: localhost:3000, misitio.co">
+      </form>
+    </div>
+
+    <div class="pill">
+      <button class="device-btn" id="btnDevice" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="devicePanel">
+        <span class="device-btn-mini" id="devMini" aria-hidden="true"></span>
+        <span class="device-btn-name" id="devName"></span>
+        <span class="device-btn-dims" id="devDims"></span>
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 8 4.5 4.5L14.5 8"/></svg>
+      </button>
+      <span class="sep" aria-hidden="true"></span>
+      <button class="btn" id="btnRotate" type="button" title="Girar (R)" aria-label="Girar el dispositivo">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="2.5" width="7" height="12" rx="1.6"/><path d="M3 12.5a7 7 0 0 0 6 5"/><path d="M9.8 15.3 9 17.6l-2.3-.9"/></svg>
+      </button>
+      <button class="btn" id="btnFold" type="button" title="Plegar o desplegar (F)" aria-label="Plegar o desplegar" hidden>
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M10 4v12" stroke-dasharray="1.8 1.8"/></svg>
+      </button>
+    </div>
+
+    <div class="pill seg seg-view" id="segView" role="radiogroup" aria-label="Qué se ve dentro de la pantalla">
+      <button type="button" data-v="browser" title="La página dentro del navegador del equipo">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2.4"/><path d="M3 7.5h14"/></svg>
+        <span>Navegador</span>
+      </button>
+      <button type="button" data-v="app" title="Como una app instalada: sin barras del navegador y respetando las áreas seguras">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="5" y="2.5" width="10" height="15" rx="2.4"/><path d="M8.5 15h3"/></svg>
+        <span>App</span>
+      </button>
+      <button type="button" data-v="full" title="La página ocupa toda la pantalla, también detrás del recorte">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/></svg>
+        <span>Completa</span>
+      </button>
+    </div>
+
+    <div class="pill">
+      <button class="btn" id="btnKb" type="button" aria-pressed="false" title="Teclado en pantalla (K)" aria-label="Teclado en pantalla">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h.01M8.5 8h.01M11.5 8h.01M14.5 8h.01M5.5 10.5h.01M14.5 10.5h.01M7.5 12.5h5"/></svg>
+      </button>
+      <button class="btn" id="btnSafe" type="button" aria-pressed="false" title="Áreas seguras (S)" aria-label="Mostrar las áreas seguras">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="2.5" width="11" height="15" rx="2.4"/><path d="M4.5 6h11M4.5 14.5h11" stroke-dasharray="1.6 1.9"/></svg>
+      </button>
+      <button class="btn" id="btnInspector" type="button" aria-pressed="false" aria-controls="inspector" title="Medidas del dispositivo (I)" aria-label="Medidas del dispositivo">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2.4"/><path d="M12 3.5v13"/></svg>
+      </button>
+      <button class="btn" id="btnSettings" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Ajustes" aria-label="Ajustes">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>
+      </button>
+    </div>
+
+    <button class="pill rec-btn" id="btnRec" type="button" aria-pressed="false" title="Grabar video" aria-label="Grabar video">
+      <i class="rec-dot" aria-hidden="true"></i><span id="recTime">Grabar</span>
+    </button>
+
+    <div class="split" id="split">
+      <button class="split-main" id="btnShot" type="button">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2c0-.9.7-1.6 1.6-1.6h1.6l1-1.6h5.6l1 1.6h1.6c.9 0 1.6.7 1.6 1.6v6.6c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="10" cy="10.3" r="2.7"/></svg>
+        <span>Capturar</span>
+      </button>
+      <button class="split-more" id="btnShotMenu" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="shotMenu" aria-label="Opciones de captura">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 8 4.5 4.5L14.5 8"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="work" id="work">
+    <main class="stage" id="stage">
+      <div class="stage-inner">
+        <div class="device" id="device">
+          <div class="rec-area" id="recArea"></div>
+          <div class="device-inner" id="deviceInner">
+            <div class="device-shadow" id="deviceShadow"></div>
+            <div class="screen" id="screen">
+              <div class="view" id="view"></div>
+              <div class="ui" id="ui"></div>
+              <div class="safe-ov" id="safeOv" hidden></div>
+            </div>
+            <div class="frame" id="frame" aria-hidden="true"></div>
+          </div>
+        </div>
+        <p class="readout" id="readout"></p>
+      </div>
+    </main>
+
+    <aside class="inspector" id="inspector" aria-label="Medidas del dispositivo" hidden>
+      <div class="insp-head">
+        <h2 id="inspName"></h2>
+        <p id="inspSub"></p>
+      </div>
+      <div class="insp-body" id="inspBody"></div>
+      <div class="insp-foot">
+        <button class="wide-btn" id="btnCopySpecs" type="button">Copiar medidas</button>
+        <p>Las áreas seguras de Android cambian según el fabricante. Confirma en un equipo real antes de publicar.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Selector de dispositivo -->
+  <section class="popover device-panel" id="devicePanel" role="dialog" aria-label="Elegir dispositivo" hidden>
+    <div class="search">
+      <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5"/><path d="m13 13 3.5 3.5"/></svg>
+      <label class="sr" for="search">Buscar dispositivo</label>
+      <input id="search" type="search" placeholder="Buscar dispositivo" spellcheck="false">
+    </div>
+    <div class="chips" id="chips" aria-label="Filtrar">
+      <button type="button" class="chip" data-filter="todos" aria-pressed="true">Todos</button>
+      <button type="button" class="chip" data-filter="telefonos" aria-pressed="false">Teléfonos</button>
+      <button type="button" class="chip" data-filter="tablets" aria-pressed="false">Tablets</button>
+      <button type="button" class="chip" data-filter="apple" aria-pressed="false">Apple</button>
+      <button type="button" class="chip" data-filter="android" aria-pressed="false">Android</button>
+    </div>
+    <div class="device-list" id="deviceList"></div>
+    <div class="panel-foot">
+      <button class="wide-btn" id="btnCustom" type="button">Crear dispositivo</button>
+    </div>
+  </section>
+
+  <!-- Opciones de captura -->
+  <div class="popover menu" id="shotMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-shot="frame-annotate">Capturar y anotar</button>
+    <button type="button" role="menuitem" data-shot="frame">Guardar con marco</button>
+    <button type="button" role="menuitem" data-shot="screen">Guardar solo la pantalla</button>
+    <button type="button" role="menuitem" data-shot="page">Guardar la página completa</button>
+    <button type="button" role="menuitem" data-shot="frame-copy">Copiar con marco</button>
+    <button type="button" role="menuitem" data-shot="screen-copy">Copiar solo la pantalla</button>
+  </div>
+
+  <!-- Ajustes -->
+  <section class="popover settings" id="settingsPanel" role="dialog" aria-label="Ajustes" hidden>
+    <div class="field">
+      <span class="field-label" id="lblFinish">Acabado</span>
+      <div class="swatches" id="swatches" role="radiogroup" aria-labelledby="lblFinish"></div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="lblZoom">Tamaño en pantalla</span>
+      <div class="seg" id="segZoom" role="radiogroup" aria-labelledby="lblZoom">
+        <button type="button" data-v="fit">Ajustar</button>
+        <button type="button" data-v="50">50 %</button>
+        <button type="button" data-v="75">75 %</button>
+        <button type="button" data-v="100">100 %</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label" id="lblRes">Resolución de las capturas</span>
+      <div class="seg" id="segRes" role="radiogroup" aria-labelledby="lblRes">
+        <button type="button" data-v="1">1x</button>
+        <button type="button" data-v="2">2x</button>
+        <button type="button" data-v="3">3x</button>
+      </div>
+      <p class="hint" id="resHint"></p>
+    </div>
+    <div class="field">
+      <span class="field-label" id="lblCapBg">Fondo de las capturas con marco</span>
+      <div class="swatches" id="capBgs" role="radiogroup" aria-labelledby="lblCapBg">
+        <button type="button" class="swatch sw-none" data-v="none" title="Transparente" aria-label="Transparente"></button>
+        <button type="button" class="swatch" data-v="white" style="background:#fff" title="Blanco" aria-label="Blanco"></button>
+        <button type="button" class="swatch" data-v="light" style="background:#eef0f4" title="Gris claro" aria-label="Gris claro"></button>
+        <button type="button" class="swatch" data-v="ink" style="background:#12141a" title="Negro" aria-label="Negro"></button>
+        <button type="button" class="swatch" data-v="gray" style="background:#c8ccd3" title="Gris" aria-label="Gris"></button>
+        <label class="swatch sw-custom" title="Otro color"><input type="color" id="capBgColor" aria-label="Otro color de fondo"></label>
+      </div>
+      <p class="hint">Con fondo, la captura lleva margen y sombra. También se usa en los videos.</p>
+    </div>
+    <div class="field">
+      <span class="field-label">Video</span>
+      <div class="seg" id="segFps" role="radiogroup" aria-label="Cuadros por segundo">
+        <button type="button" data-v="30">30 fps</button>
+        <button type="button" data-v="60">60 fps</button>
+      </div>
+      <div class="seg" id="segRecQ" role="radiogroup" aria-label="Calidad del video">
+        <button type="button" data-v="normal">Normal</button>
+        <button type="button" data-v="alta">Alta</button>
+        <button type="button" data-v="max">Máxima</button>
+      </div>
+      <div class="seg" id="segRecFmt" role="radiogroup" aria-label="Formato del video">
+        <button type="button" data-v="mp4">MP4</button>
+        <button type="button" data-v="webm">WebM</button>
+      </div>
+      <p class="hint">El video sale al tamaño que ves en pantalla. Para que salga más grande, entra a la presentación con <kbd>P</kbd> antes de grabar con <kbd>G</kbd>.</p>
+    </div>
+    <div class="field">
+      <span class="field-label" id="lblTheme">Fondo del simulador</span>
+      <div class="seg" id="segTheme" role="radiogroup" aria-labelledby="lblTheme">
+        <button type="button" data-v="oscuro">Oscuro</button>
+        <button type="button" data-v="claro">Claro</button>
+      </div>
+    </div>
+    <label class="switch-row">
+      <input type="checkbox" id="chkTouch">
+      <span>
+        Usar el mouse como un dedo
+        <small>Arrastrar desplaza con inercia, el cursor es un círculo y la página recibe eventos táctiles. Al cambiarlo se recarga.</small>
+      </span>
+    </label>
+    <label class="switch-row">
+      <input type="checkbox" id="chkKbAuto">
+      <span>Abrir el teclado al tocar un campo</span>
+    </label>
+    <label class="switch-row">
+      <input type="checkbox" id="chkCollapse">
+      <span>
+        Encoger las barras del navegador al bajar
+        <small>Como en el celular: la página gana alto al desplazarse.</small>
+      </span>
+    </label>
+    <label class="switch-row">
+      <input type="checkbox" id="chkAnnotate">
+      <span>
+        Anotar las capturas antes de guardar
+        <small>Abre el editor de flechas, recuadros y texto cada vez que capturas.</small>
+      </span>
+    </label>
+    <label class="switch-row">
+      <input type="checkbox" id="chkFixedTime">
+      <span>Hora fija 9:41 en la barra de estado</span>
+    </label>
+    <p class="hint keys">Atajos: <kbd>R</kbd> girar, <kbd>C</kbd> capturar, <kbd>A</kbd> capturar y anotar, <kbd>D</kbd> dispositivos, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vistas, <kbd>K</kbd> teclado, <kbd>S</kbd> áreas seguras, <kbd>I</kbd> medidas, <kbd>F</kbd> plegar, <kbd>P</kbd> presentación, <kbd>G</kbd> grabar. Funcionan cuando el foco no está dentro de la página.</p>
+  </section>
+
+  <!-- Crear dispositivo -->
+  <dialog class="dlg" id="dlgCustom" aria-labelledby="dlgTitle">
+    <form id="formCustom" method="dialog">
+      <h2 id="dlgTitle">Crear dispositivo</h2>
+      <label class="f">Nombre<input name="name" required maxlength="40" placeholder="Moto G85" autocomplete="off"></label>
+      <div class="row2">
+        <label class="f">Ancho en px CSS<input name="vw" type="number" min="240" max="2600" required value="412"></label>
+        <label class="f">Alto en px CSS<input name="vh" type="number" min="320" max="3000" required value="915"></label>
+      </div>
+      <div class="row2">
+        <label class="f">Densidad<input name="dpr" type="number" step="0.001" min="1" max="5" required value="2.625"></label>
+        <label class="f">Radio de las esquinas<input name="screenR" type="number" min="0" max="120" required value="32"></label>
+      </div>
+      <div class="row2">
+        <label class="f">Sistema<select name="os"><option value="android">Android</option><option value="ios">iOS</option></select></label>
+        <label class="f">Tipo<select name="type"><option value="phone">Teléfono</option><option value="tablet">Tablet</option></select></label>
+      </div>
+      <label class="f">Recorte de la pantalla<select name="cutout"><option value="punch">Cámara en punto</option><option value="island">Isla</option><option value="notch">Muesca</option><option value="none">Ninguno</option></select></label>
+      <p class="hint">En el equipo real, las medidas salen de <code>innerWidth</code>, <code>innerHeight</code> y <code>devicePixelRatio</code> con la página en pantalla completa.</p>
+      <div class="dlg-actions">
+        <button type="button" class="wide-btn" id="btnCustomCancel">Cancelar</button>
+        <button type="submit" class="wide-btn primary">Crear dispositivo</button>
+      </div>
+    </form>
+  </dialog>
+
+  <button class="present-exit" id="btnPresentExit" type="button" hidden>Salir de la presentación</button>
+  <button class="rec-float" id="btnRecStop" type="button" hidden><i class="rec-dot" aria-hidden="true"></i><span id="recFloatTime">Detener</span></button>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="cap-note" id="capNote" hidden><b>Tomando la captura</b><span id="capNoteStep"></span><small>La página se agranda un momento para fotografiarla a más resolución.</small></div>
+
+  <script type="module" src="sim.js"></script>
+</body>
+</html>

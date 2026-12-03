@@ -1,0 +1,10 @@
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Empaquetados
+*.zip
+*.crx
+*.pem
