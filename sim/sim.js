@@ -797,14 +797,28 @@ function onPageScroll(msg) {
 // ------------------------------------------------------------------ paneles
 function placePopover(panel, anchor, align) {
   panel.hidden = false;
+  // Se mide sin restos de una colocación anterior.
+  panel.style.top = '';
+  panel.style.bottom = '';
+  panel.style.maxHeight = '';
   const a = anchor.getBoundingClientRect();
   const p = panel.getBoundingClientRect();
   let left = align === 'center' ? a.left + a.width / 2 - p.width / 2 : a.right - p.width;
   left = Math.max(8, Math.min(left, window.innerWidth - p.width - 8));
   panel.style.left = Math.round(left) + 'px';
-  let top = a.bottom + 10;
-  if (top + p.height > window.innerHeight - 8) top = Math.max(8, a.top - p.height - 10);
-  panel.style.top = Math.round(top) + 'px';
+
+  const gap = 10;
+  const below = window.innerHeight - a.bottom - gap - 8; // espacio libre debajo del botón
+  const above = a.top - gap - 8; // y encima
+  if (p.height <= below || below >= above) {
+    panel.style.top = Math.round(a.bottom + gap) + 'px';
+    panel.style.maxHeight = Math.max(160, Math.floor(below)) + 'px';
+  } else {
+    // No cabe debajo: se ancla por abajo para que crezca hacia arriba y nunca se salga de la ventana.
+    panel.style.top = 'auto';
+    panel.style.bottom = Math.round(window.innerHeight - a.top + gap) + 'px';
+    panel.style.maxHeight = Math.max(160, Math.floor(above)) + 'px';
+  }
 }
 
 function closePopover() {
@@ -1561,8 +1575,8 @@ function bind() {
   el.btnCopySpecs.addEventListener('click', copySpecs);
 
   el.btnDevice.addEventListener('click', () => {
+    renderDeviceList();
     if (togglePopover(el.devicePanel, el.btnDevice, 'center')) {
-      renderDeviceList();
       el.search.focus();
       const cur = el.deviceList.querySelector('[aria-current="true"]');
       if (cur) cur.scrollIntoView({ block: 'nearest' });
@@ -1618,7 +1632,8 @@ function bind() {
   });
 
   el.btnSettings.addEventListener('click', () => {
-    if (togglePopover(el.settingsPanel, el.btnSettings, 'end')) renderSettings();
+    renderSettings();
+    togglePopover(el.settingsPanel, el.btnSettings, 'end');
   });
   el.swatches.addEventListener('click', (e) => {
     const b = e.target.closest('.swatch');
@@ -1714,10 +1729,8 @@ function bind() {
   el.demoPrev.addEventListener('click', () => demoStep(-1));
   el.demoNext.addEventListener('click', () => demoStep(1));
   el.demoName.addEventListener('click', () => {
-    if (togglePopover(el.devicePanel, el.demoName, 'center')) {
-      renderDeviceList();
-      el.search.focus();
-    }
+    renderDeviceList();
+    if (togglePopover(el.devicePanel, el.demoName, 'center')) el.search.focus();
   });
   document.addEventListener('mousemove', demoWake);
   // Salir de pantalla completa con Esc también termina la demostración; el tamaño se reajusta al entrar y salir.
