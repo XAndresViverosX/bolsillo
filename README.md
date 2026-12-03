@@ -46,6 +46,10 @@ Sirve para dos cosas: revisar cómo se comporta un sitio en pantallas pequeñas 
 
 ![Editor de anotaciones](docs/anotaciones.png)
 
+**Demostración**
+
+Un botón pone el simulador en pantalla completa, quita todos los controles y agranda el equipo. Solo queda un selector para cambiar de dispositivo, que se esconde solo; también sirven las flechas del teclado. Pensado para mostrarle un sitio a un cliente sin que se vea la herramienta.
+
 **Medidas**
 
 Un panel lateral muestra el tamaño lógico, la resolución, la densidad, el viewport real de la página en cada vista, las áreas seguras, el corte de Tailwind y de Bootstrap que aplica, y el User-Agent. Todo se copia con un botón.
@@ -80,7 +84,7 @@ Atajos, cuando el foco no está dentro de la página:
 | `S` | Áreas seguras |
 | `I` | Panel de medidas |
 | `F` | Plegar o desplegar |
-| `P` | Presentación: solo el equipo |
+| `P` | Demostración a pantalla completa |
 
 ![iPad Air apaisado](docs/tablet.png)
 

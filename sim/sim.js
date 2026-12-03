@@ -35,6 +35,8 @@ const el = {
   btnCustom: $('btnCustom'), dlgCustom: $('dlgCustom'), formCustom: $('formCustom'), btnCustomCancel: $('btnCustomCancel'),
   btnPresentExit: $('btnPresentExit'), recArea: $('recArea'), btnRecStop: $('btnRecStop'), recFloatTime: $('recFloatTime'),
   capNote: $('capNote'), capNoteStep: $('capNoteStep'), chkAnnotate: $('chkAnnotate'),
+  btnDemo: $('btnDemo'), demoPill: $('demoPill'), demoPrev: $('demoPrev'), demoNext: $('demoNext'), demoName: $('demoName'),
+  demoNameText: $('demoNameText'), demoDims: $('demoDims'), demoExit: $('demoExit'),
   segFps: $('segFps'), segRecQ: $('segRecQ'), segRecFmt: $('segRecFmt'),
 };
 
@@ -270,6 +272,8 @@ function layout() {
   el.devName.textContent = d.name;
   el.devDims.textContent = `${fr.screen.w} × ${fr.screen.h}`;
   el.devMini.innerHTML = buildMini(d, 22);
+  el.demoNameText.textContent = d.name;
+  el.demoDims.textContent = `${fr.screen.w} × ${fr.screen.h}`;
   el.btnFold.hidden = !d.pair;
   renderChrome();
   renderInspector();
@@ -299,8 +303,9 @@ function fit(smooth = false) {
   }
   const fr = state.frame;
   const box = el.stage.getBoundingClientRect();
-  const availW = box.width - 48;
-  const availH = box.height - 30 - 42; // márgenes y la fila de medidas
+  const demo = document.body.classList.contains('present');
+  const availW = box.width - (demo ? 20 : 48);
+  const availH = box.height - (demo ? 20 : 30 + 42); // márgenes y, fuera de la demostración, la fila de medidas
   // En presentación el equipo puede crecer para llenar la ventana (y los videos salen más grandes).
   const cap = document.body.classList.contains('present') ? 2 : 1;
   let s = prefs.zoom === 'fit' ? Math.min(cap, availW / fr.width, availH / fr.height) : Number(prefs.zoom) / 100;
@@ -797,7 +802,9 @@ function placePopover(panel, anchor, align) {
   let left = align === 'center' ? a.left + a.width / 2 - p.width / 2 : a.right - p.width;
   left = Math.max(8, Math.min(left, window.innerWidth - p.width - 8));
   panel.style.left = Math.round(left) + 'px';
-  panel.style.top = Math.round(a.bottom + 10) + 'px';
+  let top = a.bottom + 10;
+  if (top + p.height > window.innerHeight - 8) top = Math.max(8, a.top - p.height - 10);
+  panel.style.top = Math.round(top) + 'px';
 }
 
 function closePopover() {
@@ -1436,11 +1443,46 @@ function toggleKeyboard() {
   renderChrome();
 }
 
+// Demostración: pantalla completa, sin controles, y lo único disponible es cambiar de equipo.
+let demoIdle = 0;
+function demoWake() {
+  if (!document.body.classList.contains('present')) return;
+  el.demoPill.classList.remove('idle');
+  clearTimeout(demoIdle);
+  demoIdle = setTimeout(() => {
+    if (!state.openPopover) el.demoPill.classList.add('idle');
+  }, 2600);
+}
+// Los equipos de la demostración: los favoritos si hay dos o más; si no, todos.
+function demoList() {
+  const all = allDevices().filter((d) => !d.hidden);
+  const favs = all.filter((d) => prefs.favorites.includes(d.id));
+  return favs.length >= 2 ? favs : all;
+}
+function demoStep(dir) {
+  const list = demoList();
+  const cur = state.device;
+  let i = list.findIndex((d) => d.id === cur.id || d.pair === cur.id);
+  if (i < 0) i = dir > 0 ? -1 : 0;
+  const next = list[(i + dir + list.length) % list.length];
+  closePopover();
+  setDevice(next.id);
+  demoWake();
+}
 function setPresent(on) {
+  if (on === document.body.classList.contains('present')) return;
   closePopover();
   document.body.classList.toggle('present', on);
-  el.btnPresentExit.hidden = !on;
+  el.demoPill.hidden = !on;
   el.btnRecStop.hidden = !(on && state.rec);
+  if (on) {
+    const root = document.documentElement;
+    if (root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(() => {});
+    demoWake();
+  } else {
+    clearTimeout(demoIdle);
+    if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
   fit(true);
 }
 
@@ -1667,7 +1709,22 @@ function bind() {
   el.btnFold.addEventListener('click', toggleFold);
   el.btnKb.addEventListener('click', toggleKeyboard);
   el.btnRec.addEventListener('click', toggleRecord);
-  el.btnPresentExit.addEventListener('click', () => setPresent(false));
+  el.btnDemo.addEventListener('click', () => setPresent(true));
+  el.demoExit.addEventListener('click', () => setPresent(false));
+  el.demoPrev.addEventListener('click', () => demoStep(-1));
+  el.demoNext.addEventListener('click', () => demoStep(1));
+  el.demoName.addEventListener('click', () => {
+    if (togglePopover(el.devicePanel, el.demoName, 'center')) {
+      renderDeviceList();
+      el.search.focus();
+    }
+  });
+  document.addEventListener('mousemove', demoWake);
+  // Salir de pantalla completa con Esc también termina la demostración; el tamaño se reajusta al entrar y salir.
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) setPresent(false);
+    setTimeout(() => fit(true), 60);
+  });
 
   // Crear dispositivo
   el.btnCustom.addEventListener('click', () => {
@@ -1697,6 +1754,18 @@ function bind() {
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)) return;
     const key = e.key.toLowerCase();
+    if (document.body.classList.contains('present')) {
+      // En la demostración solo sirven las flechas, Esc, P para salir y G para grabar.
+      if (key === 'arrowright' || key === 'arrowleft') {
+        e.preventDefault();
+        demoStep(key === 'arrowright' ? 1 : -1);
+      } else if (key === 'p' || (key === 'escape' && !state.openPopover)) {
+        setPresent(false);
+      } else if (key === 'g') {
+        toggleRecord();
+      }
+      return;
+    }
     const actions = {
       r: rotate,
       c: () => capture('frame', prefs.annotate ? 'annotate' : 'file'),
@@ -1706,16 +1775,12 @@ function bind() {
       s: () => el.btnSafe.click(),
       i: () => el.btnInspector.click(),
       f: toggleFold,
-      p: () => setPresent(!document.body.classList.contains('present')),
+      p: () => setPresent(true),
       g: toggleRecord,
       1: () => setMode('browser'),
       2: () => setMode('app'),
       3: () => setMode('full'),
     };
-    if (key === 'escape' && document.body.classList.contains('present') && !state.openPopover) {
-      setPresent(false);
-      return;
-    }
     if (actions[key]) {
       e.preventDefault();
       actions[key]();

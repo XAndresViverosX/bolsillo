@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bolsillo: simulador de celulares y tablets",
   "short_name": "Bolsillo",
-  "version": "3.5.0",
+  "version": "3.6.0",
   "description": "Abre cualquier página dentro de un celular o tablet con su marco real y saca capturas con o sin marco.",
   "minimum_chrome_version": "116",
   "icons": {

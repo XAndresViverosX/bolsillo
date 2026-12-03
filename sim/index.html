@@ -72,6 +72,11 @@
       </button>
     </div>
 
+    <button class="pill demo-btn" id="btnDemo" type="button" title="Demostración a pantalla completa (P)" aria-label="Demostración a pantalla completa">
+      <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 7.5v-4h4M16.5 7.5v-4h-4M3.5 12.5v4h4M16.5 12.5v4h-4"/><path d="M8.5 7.5v5l4-2.5z" fill="currentColor"/></svg>
+      <span>Demostración</span>
+    </button>
+
     <button class="pill rec-btn" id="btnRec" type="button" aria-pressed="false" title="Grabar video" aria-label="Grabar video">
       <i class="rec-dot" aria-hidden="true"></i><span id="recTime">Grabar</span>
     </button>
@@ -200,7 +205,7 @@
         <button type="button" data-v="mp4">MP4</button>
         <button type="button" data-v="webm">WebM</button>
       </div>
-      <p class="hint">El video sale al tamaño que ves en pantalla. Para que salga más grande, entra a la presentación con <kbd>P</kbd> antes de grabar con <kbd>G</kbd>.</p>
+      <p class="hint">El video sale al tamaño que ves en pantalla. Para que salga más grande, entra a la demostración con <kbd>P</kbd> antes de grabar con <kbd>G</kbd>.</p>
     </div>
     <div class="field">
       <span class="field-label" id="lblTheme">Fondo del simulador</span>
@@ -238,7 +243,7 @@
       <input type="checkbox" id="chkFixedTime">
       <span>Hora fija 9:41 en la barra de estado</span>
     </label>
-    <p class="hint keys">Atajos: <kbd>R</kbd> girar, <kbd>C</kbd> capturar, <kbd>A</kbd> capturar y anotar, <kbd>D</kbd> dispositivos, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vistas, <kbd>K</kbd> teclado, <kbd>S</kbd> áreas seguras, <kbd>I</kbd> medidas, <kbd>F</kbd> plegar, <kbd>P</kbd> presentación, <kbd>G</kbd> grabar. Funcionan cuando el foco no está dentro de la página.</p>
+    <p class="hint keys">Atajos: <kbd>R</kbd> girar, <kbd>C</kbd> capturar, <kbd>A</kbd> capturar y anotar, <kbd>D</kbd> dispositivos, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> vistas, <kbd>K</kbd> teclado, <kbd>S</kbd> áreas seguras, <kbd>I</kbd> medidas, <kbd>F</kbd> plegar, <kbd>P</kbd> demostración, <kbd>G</kbd> grabar. Funcionan cuando el foco no está dentro de la página.</p>
   </section>
 
   <!-- Crear dispositivo -->
@@ -267,7 +272,14 @@
     </form>
   </dialog>
 
-  <button class="present-exit" id="btnPresentExit" type="button" hidden>Salir de la presentación</button>
+  <!-- Demostración: lo único que se puede hacer es cambiar de equipo -->
+  <div class="demo-pill" id="demoPill" hidden>
+    <button type="button" id="demoPrev" aria-label="Equipo anterior"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg></button>
+    <button type="button" id="demoName" aria-haspopup="dialog" aria-controls="devicePanel"><b id="demoNameText"></b><span id="demoDims"></span></button>
+    <button type="button" id="demoNext" aria-label="Equipo siguiente"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg></button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" id="demoExit">Salir</button>
+  </div>
   <button class="rec-float" id="btnRecStop" type="button" hidden><i class="rec-dot" aria-hidden="true"></i><span id="recFloatTime">Detener</span></button>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
