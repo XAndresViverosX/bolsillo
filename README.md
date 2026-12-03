@@ -4,61 +4,107 @@
 
 <h1 align="center">Bolsillo</h1>
 
-Extensión de navegador para ver cualquier página dentro de un celular o una tablet, con su marco, su barra de estado y su navegador, y sacar capturas y videos de ahí mismo. Funciona en Chrome y en los navegadores basados en Chromium (Opera, Edge, Brave).
+<p align="center">Tu página en un celular, sin sacar el celular del bolsillo.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black&style=for-the-badge" alt="JavaScript">
+  <img src="https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white&style=for-the-badge" alt="HTML5">
+  <img src="https://img.shields.io/badge/CSS-663399?logo=css&logoColor=white&style=for-the-badge" alt="CSS">
+  <img src="https://img.shields.io/badge/SVG-FFB13B?logo=svg&logoColor=black&style=for-the-badge" alt="SVG">
+  <img src="https://img.shields.io/badge/Manifest_V3-4285F4?logo=googlechrome&logoColor=white&style=for-the-badge" alt="Manifest V3">
+  <img src="https://img.shields.io/badge/WebCodecs-5B6CF9?style=for-the-badge" alt="WebCodecs">
+  <img src="https://img.shields.io/badge/Canvas-151827?style=for-the-badge" alt="Canvas">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/versión-3.9.2-5B6CF9?style=flat-square" alt="versión 3.9.2">
+  <img src="https://img.shields.io/badge/licencia-MIT-2EA44F?style=flat-square" alt="licencia MIT">
+  <img src="https://img.shields.io/badge/sin_frameworks-ni_compilación-151827?style=flat-square" alt="sin frameworks ni compilación">
+  <img src="https://img.shields.io/github/last-commit/XAndresViverosX/bolsillo?label=%C3%BAltimo%20cambio&color=5B6CF9&style=flat-square" alt="último cambio">
+</p>
+
+<p align="center">
+  <a href="#instalar">Instalar</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#qué-trae">Qué trae</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#usar">Usar y atajos</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#cómo-funciona">Cómo funciona</a>&nbsp;&nbsp;|&nbsp;&nbsp;<a href="#límites">Límites</a>
+</p>
 
 ![El simulador con un iPhone 16 y el panel de medidas abierto](docs/simulador.png)
 
-Sirve para dos cosas: revisar cómo se comporta un sitio en pantallas pequeñas mientras se desarrolla, y producir material (capturas con marco, capturas anotadas, videos cortos) sin pasar por un editor.
+Bolsillo es una extensión de navegador que mete cualquier página dentro de un celular o una tablet, con su marco, su barra de estado, su navegador y su teclado. De ahí mismo salen las capturas y los videos, sin abrir un editor.
+
+Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mientras lo desarrollas, y sacar material para mostrarlo (capturas con marco, capturas anotadas, videos cortos).
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white&style=flat-square" alt="Chrome">
+  <img src="https://img.shields.io/badge/Opera_GX-FA1E4E?logo=operagx&logoColor=white&style=flat-square" alt="Opera GX">
+  <img src="https://img.shields.io/badge/Edge-0078D7?style=flat-square" alt="Edge">
+  <img src="https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white&style=flat-square" alt="Brave">
+</p>
 
 ## Qué trae
 
-**Dispositivos**
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/dispositivos.png" alt="Lista de dispositivos con buscador y favoritos">
+      <h3>27 equipos, medidos de verdad</h3>
+      iPhone, iPad, Samsung Galaxy, Pixel, Xiaomi y OnePlus, con buscador, filtros y favoritos. El marco se dibuja con las medidas reales del cuerpo y del panel, no con una imagen.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/teclado.png" alt="Teclado en pantalla escribiendo en un campo">
+      <h3>Un teclado que sí escribe</h3>
+      Sale al tocar un campo, escribe en él y enciende la tecla que oprimes en el teclado del computador.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/areas-seguras.png" alt="Vista App con las áreas seguras marcadas">
+      <h3>Áreas seguras a la vista</h3>
+      Pinta lo que tapan el recorte y el indicador de inicio, con sus medidas, para que nada importante quede debajo.
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/anotaciones.png" alt="Editor de anotaciones sobre una captura">
+      <h3>Anota antes de guardar</h3>
+      Flechas, recuadros, resaltados, texto y números sobre la captura, sin salir del simulador.
+    </td>
+  </tr>
+</table>
 
-- 27 equipos entre iPhone, iPad, Samsung Galaxy, Pixel, Xiaomi y OnePlus, con buscador, filtros y favoritos.
-- El marco de cada uno se dibuja a partir de las medidas reales del cuerpo y del panel, no de una imagen, así que sale nítido a cualquier tamaño.
+### Dispositivos
+
 - Plegables con botón para pasar de la pantalla exterior a la interior.
 - Formulario para crear dispositivos propios con sus medidas.
 - Rotación y varios acabados por equipo.
 
-![Lista de dispositivos](docs/dispositivos.png)
-
-**Lo que se ve dentro de la pantalla**
+### Lo que se ve dentro de la pantalla
 
 - Tres vistas: *Navegador* (barra de estado, barra de direcciones y botones), *App* (como una web app instalada, respetando las áreas seguras) y *Completa* (la página ocupa todo, también detrás del recorte).
 - Las barras del navegador se encogen al bajar y vuelven al subir, y el alto de la página cambia con ellas.
 - La barra de estado toma el `theme-color` de la página.
-- Capa de áreas seguras con sus medidas.
-- Teclado en pantalla que escribe en el campo enfocado y marca las teclas que se oprimen en el teclado físico.
 
-![Teclado en pantalla](docs/teclado.png)
-
-**El mouse como un dedo**
+### El mouse como un dedo
 
 - El cursor es un círculo del tamaño de una yema.
 - Arrastrar desplaza la página con inercia; un toque deja una onda; dejar presionado dispara el menú contextual.
 - La página recibe eventos táctiles y el User-Agent del dispositivo.
 
-**Capturas y video**
+### Capturas y video
+
+<img src="docs/captura.png" alt="Captura con marco, fondo y sombra" width="230" align="right">
 
 - PNG con marco y fondo transparente, o solo la pantalla, a 1x, 2x o 3x.
 - Página completa de arriba abajo.
 - Fondo y sombra opcionales.
-- Editor de anotaciones: flechas, recuadros, resaltados, texto y números.
 - Video MP4 (H.264) a 30 o 60 fps, recortado al equipo.
 
-<img src="docs/captura.png" alt="Captura con marco, fondo y sombra" width="300">
+### Demostración
 
-![Editor de anotaciones](docs/anotaciones.png)
+Un botón pone el simulador en pantalla completa, quita todos los controles y agranda el equipo. Solo queda un selector para cambiar de dispositivo, que se esconde solo; también sirven las flechas del teclado. Sirve para mostrarle un sitio a un cliente sin que se vea la herramienta.
 
-**Demostración**
-
-Un botón pone el simulador en pantalla completa, quita todos los controles y agranda el equipo. Solo queda un selector para cambiar de dispositivo, que se esconde solo; también sirven las flechas del teclado. Pensado para mostrarle un sitio a un cliente sin que se vea la herramienta.
-
-**Medidas**
+### Medidas
 
 Un panel lateral muestra el tamaño lógico, la resolución, la densidad, el viewport real de la página en cada vista, las áreas seguras, el corte de Tailwind y de Bootstrap que aplica, y el User-Agent. Todo se copia con un botón.
 
-![Vista App con las áreas seguras marcadas](docs/areas-seguras.png)
+<br clear="right">
 
 ## Instalar
 

@@ -87,6 +87,8 @@ button { cursor: pointer; }
   box-shadow: var(--pill-shadow);
   backdrop-filter: blur(16px);
 }
+.brand { display: flex; align-items: center; gap: 8px; flex: none; color: var(--text); font-weight: 650; font-size: 15px; letter-spacing: -.01em; user-select: none; }
+.brand img { display: block; width: 30px; height: 30px; }
 .pill-nav { flex: 1 1 280px; max-width: 440px; min-width: 0; }
 .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 
@@ -445,7 +447,8 @@ body.present .bar, body.present .readout, body.present .inspector { display: non
 }
 .toast.show { opacity: 1; }
 
-@media (max-width: 1380px) {
+@media (max-width: 1800px) {
+  .brand span { display: none; }
   .seg-view button span { display: none; }
   .device-btn-dims { display: none; }
   #recTime:not(.on) { display: none; }
@@ -453,8 +456,14 @@ body.present .bar, body.present .readout, body.present .inspector { display: non
   .demo-btn { padding: 0 12px; }
   .rec-btn { padding: 0 12px; }
 }
+@media (max-width: 1210px) {
+  .split-main span, .exit-btn span { display: none; }
+  .exit-btn { padding: 0 12px; }
+}
+@media (max-width: 1010px) {
+  .brand, .demo-btn { display: none; }
+}
 @media (max-width: 900px) {
-  .split-main span { display: none; }
   .bar { gap: 6px; padding: 0 8px; }
   .inspector { display: none; }
 }
