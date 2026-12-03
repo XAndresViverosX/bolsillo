@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.9.2-5B6CF9?style=flat-square" alt="versión 3.9.2">
+  <img src="https://img.shields.io/badge/versión-3.10.0-5B6CF9?style=flat-square" alt="versión 3.10.0">
   <img src="https://img.shields.io/badge/licencia-MIT-2EA44F?style=flat-square" alt="licencia MIT">
   <img src="https://img.shields.io/badge/sin_frameworks-ni_compilación-151827?style=flat-square" alt="sin frameworks ni compilación">
   <img src="https://img.shields.io/github/last-commit/XAndresViverosX/bolsillo?label=%C3%BAltimo%20cambio&color=5B6CF9&style=flat-square" alt="último cambio">
@@ -36,8 +36,9 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
 <p align="center">
   <img src="https://img.shields.io/badge/Chrome-4285F4?logo=googlechrome&logoColor=white&style=flat-square" alt="Chrome">
   <img src="https://img.shields.io/badge/Opera_GX-FA1E4E?logo=operagx&logoColor=white&style=flat-square" alt="Opera GX">
-  <img src="https://img.shields.io/badge/Edge-0078D7?style=flat-square" alt="Edge">
   <img src="https://img.shields.io/badge/Brave-FB542B?logo=brave&logoColor=white&style=flat-square" alt="Brave">
+  <br>
+  <sub>También en Edge y en los demás navegadores basados en Chromium.</sub>
 </p>
 
 ## Qué trae
@@ -46,8 +47,8 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
   <tr>
     <td width="50%" valign="top">
       <img src="docs/dispositivos.png" alt="Lista de dispositivos con buscador y favoritos">
-      <h3>27 equipos, medidos de verdad</h3>
-      iPhone, iPad, Samsung Galaxy, Pixel, Xiaomi y OnePlus, con buscador, filtros y favoritos. El marco se dibuja con las medidas reales del cuerpo y del panel, no con una imagen.
+      <h3>30 equipos, medidos de verdad</h3>
+      iPhone, iPad, Samsung Galaxy, Pixel, Xiaomi, OnePlus, Honor y Huawei, con buscador, filtros y favoritos. El marco se dibuja con las medidas reales del cuerpo y del panel, no con una imagen.
     </td>
     <td width="50%" valign="top">
       <img src="docs/teclado.png" alt="Teclado en pantalla escribiendo en un campo">
@@ -170,7 +171,7 @@ El catálogo está en [`lib/devices.js`](lib/devices.js). Cada equipo se define 
 ## Límites
 
 - El motor sigue siendo Chromium. Los fallos propios de Safari en iOS no aparecen aquí; para eso hace falta un iPhone o un servicio de dispositivos reales.
-- Las medidas de Android dependen del fabricante y de la configuración de pantalla del usuario. Las del catálogo son las de fábrica según fuentes públicas, y algunas no coinciden entre fuentes. La isla de los iPhone 18 Pro es aproximada: Apple no publica su tamaño.
+- Las medidas de Android dependen del fabricante y de la configuración de pantalla del usuario. Las del catálogo son las de fábrica según fuentes públicas, y algunas no coinciden entre fuentes. En el Xiaomi 15, el Honor Magic7 Pro y el Huawei Pura 70 Pro el viewport es la resolución del panel dividida entre 3, porque el fabricante no lo publica. La isla de los iPhone 18 Pro es aproximada: Apple no publica su tamaño.
 - La página no recibe `env(safe-area-inset-*)`: una extensión no puede fijar esos valores dentro de un `iframe`. La vista App deja la página dentro de la zona segura para compensarlo.
 - Algunos sitios detectan que están dentro de un marco y se niegan a cargar (ciertos inicios de sesión y pasarelas de pago).
 - Los eventos de puntero siguen diciendo `mouse`; lo táctil se simula con eventos `touch*`.
