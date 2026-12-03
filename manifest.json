@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Bolsillo: simulador de celulares y tablets",
   "short_name": "Bolsillo",
-  "version": "3.6.1",
+  "version": "3.8.0",
   "description": "Abre cualquier página dentro de un celular o tablet con su marco real y saca capturas con o sin marco.",
   "minimum_chrome_version": "116",
   "icons": {
@@ -25,20 +25,31 @@
     "declarativeNetRequest",
     "webNavigation",
     "storage",
-    "clipboardWrite"
+    "clipboardWrite",
+    "debugger"
   ],
-  "host_permissions": ["<all_urls>"],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/emulate.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/emulate.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"
     },
     {
-      "matches": ["<all_urls>"],
-      "js": ["content/bridge.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content/bridge.js"
+      ],
       "run_at": "document_start",
       "all_frames": true
     }

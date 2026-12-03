@@ -167,6 +167,10 @@ button { cursor: pointer; }
 .device-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
 .rec-area { position: absolute; inset: -12px; display: none; }
 body.recording .rec-area { display: block; }
+/* La captura de pestaña solo entrega cuadros cuando algo cambia en pantalla. Este punto, que no se
+   distingue a simple vista, cambia en cada cuadro para que el video tenga un ritmo constante. */
+body.recording .rec-area::after { content: ""; position: absolute; left: 0; top: 0; width: 2px; height: 2px; background: currentColor; opacity: .02; animation: rec-tick .1s linear infinite alternate; }
+@keyframes rec-tick { to { opacity: .05; transform: translateX(1px); } }
 .device-shadow { position: absolute; box-shadow: var(--dev-shadow); }
 .frame { position: absolute; inset: 0; pointer-events: none; }
 .frame svg { display: block; width: 100%; height: 100%; }
@@ -229,6 +233,12 @@ body.recording .rec-area { display: block; }
 
 /* dentro de la pantalla el cursor es la yema del dedo */
 body.finger .screen, body.finger .screen * { cursor: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2732%27%20height%3D%2732%27%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%2713.3%27%20fill%3D%27none%27%20stroke%3D%27rgba%280%2C0%2C0%2C.3%29%27%20stroke-width%3D%271%27%2F%3E%3Ccircle%20cx%3D%2716%27%20cy%3D%2716%27%20r%3D%2712%27%20fill%3D%27rgba%2870%2C72%2C82%2C0.26%29%27%20stroke%3D%27rgba%28255%2C255%2C255%2C.92%29%27%20stroke-width%3D%271.6%27%2F%3E%3C%2Fsvg%3E") 16 16, auto; }
+
+/* el dedo, dibujado encima de la pantalla durante la grabación nítida */
+.rec-finger { position: absolute; z-index: 4; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none;
+  background: rgba(70, 72, 82, .28); border: 1.6px solid rgba(255, 255, 255, .92); box-shadow: 0 0 0 1px rgba(0, 0, 0, .3); transition: transform .08s, background-color .08s; }
+.rec-finger.down { transform: scale(.78); background: rgba(70, 72, 82, .52); }
+.rec-finger[hidden] { display: none; }
 
 /* teclado en pantalla */
 .kb { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; pointer-events: auto; user-select: none; display: flex; flex-direction: column; background: #d2d5db; color: #101114; font-family: -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
@@ -456,6 +466,7 @@ body.present .bar, body.present .readout, body.present .inspector { display: non
 body, .pill, .stage, .readout span { transition: background-color .25s, border-color .25s, color .25s; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
+  body.recording .rec-area::after { animation: rec-tick .1s linear infinite alternate !important; }
 }
 
 /* ---------------------------------------------------------------- modo captura
