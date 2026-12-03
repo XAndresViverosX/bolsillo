@@ -1,4 +1,8 @@
-# Bolsillo
+<p align="center">
+  <img src="docs/logo.png" alt="Logo de Bolsillo: un celular asomando de un bolsillo" width="132">
+</p>
+
+<h1 align="center">Bolsillo</h1>
 
 Extensión de navegador para ver cualquier página dentro de un celular o una tablet, con su marco, su barra de estado y su navegador, y sacar capturas y videos de ahí mismo. Funciona en Chrome y en los navegadores basados en Chromium (Opera, Edge, Brave).
 
