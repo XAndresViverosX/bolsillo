@@ -421,6 +421,7 @@ body.present .bar, body.present .readout, body.present .inspector { display: non
 .menu { padding: 6px; display: flex; flex-direction: column; min-width: 230px; }
 .menu button { height: 36px; padding: 0 11px; text-align: left; border: 0; background: transparent; border-radius: 9px; }
 .menu button:hover { background: var(--raise); }
+.menu-sep { border: 0; border-top: 1px solid var(--line); margin: 5px 6px; }
 
 .drawer {
   top: calc(var(--bar-h) + 2px); right: 12px; bottom: 12px; width: min(372px, calc(100vw - 24px));
@@ -444,7 +445,7 @@ body.present .bar, body.present .readout, body.present .inspector { display: non
 @keyframes group-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .group-head { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; font-weight: 650; color: var(--muted); letter-spacing: .01em; }
 .group-head .ico { width: 17px; height: 17px; color: var(--accent); }
-.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-2 { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; }
 .field { display: grid; gap: 8px; }
 .field-label { font-weight: 600; font-size: 13px; }
 .hint { margin: 0; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
@@ -568,3 +569,46 @@ html.booting body > :not(.intro) { opacity: 0; }
 .intro-logo { width: 220px; height: 244px; overflow: visible; will-change: transform; }
 .intro-word { display: flex; font: 700 52px/1 var(--font); letter-spacing: -.035em; color: var(--text); }
 .intro-word span { display: inline-block; will-change: transform; }
+
+/* ---------------------------------------------------------------- guías */
+.guides { position: absolute; pointer-events: none; overflow: hidden; }
+.guides-grid { position: absolute; inset: 0; }
+.ruler { position: absolute; background: rgba(17, 19, 27, .8); color: rgba(255, 255, 255, .85); backdrop-filter: blur(4px); }
+.ruler svg { display: block; }
+.ruler-x { left: 0; right: 0; top: 0; height: 16px; }
+.ruler-y { left: 0; top: 0; bottom: 0; width: 16px; }
+.ruler-corner { position: absolute; left: 0; top: 0; width: 16px; height: 16px; background: rgb(17, 19, 27); }
+body.capturing .guides, body.recording .guides { display: none; }
+
+/* ---------------------------------------------------------------- comparar */
+.cmp-view { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px 24px 22px; }
+.cmp-view[hidden] { display: none; }
+.cmp-row { display: flex; align-items: flex-end; justify-content: center; }
+.cmp-card { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; }
+.cmp-dev { position: relative; transform-origin: 0 0; }
+.cmp-screen { position: absolute; overflow: hidden; background: #fff; }
+.cmp-screen iframe { position: absolute; border: 0; background: #fff; }
+.cmp-frame { position: absolute; inset: 0; pointer-events: none; }
+.cmp-frame svg { display: block; width: 100%; height: 100%; }
+.cmp-label { margin-top: 12px; display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.cmp-label b { color: var(--text); font-weight: 600; }
+.cmp-del { width: 24px; height: 24px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); display: grid; place-items: center; }
+.cmp-del:hover { background: var(--raise); color: var(--text); }
+.cmp-del .ico { width: 14px; height: 14px; }
+.cmp-add { flex: none; align-self: center; width: 120px; height: 200px; border: 1.5px dashed var(--line); border-radius: 22px; background: transparent; color: var(--muted); display: grid; place-items: center; align-content: center; gap: 8px; font-weight: 550; }
+.cmp-add:hover { color: var(--text); border-color: var(--accent); }
+.cmp-add .ico { width: 22px; height: 22px; }
+.cmp-sync { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; }
+body.compare .stage-inner, body.compare .inspector { display: none; }
+body.compare .stage { position: relative; overflow: hidden; }
+body.compare :is(#btnRotate, #btnFold, #segView, #btnKb, #btnSafe, #btnInspector, #btnRec, #split, #btnDemo) { opacity: .35; pointer-events: none; }
+body.compare #btnCompare { background: var(--raise-2); color: var(--text); }
+
+/* ---------------------------------------------------------------- QR */
+.qr-panel { width: 272px; padding: 16px; display: grid; gap: 10px; justify-items: center; text-align: center; }
+.qr-panel h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.qr-code { background: #fff; padding: 10px; border-radius: 14px; line-height: 0; }
+.qr-code svg { width: 196px; height: 196px; display: block; }
+.qr-url { margin: 0; font-size: 12.5px; color: var(--text); word-break: break-all; max-height: 3.2em; overflow: hidden; }
+.qr-panel .hint { text-align: center; }
+.qr-panel .wide-btn { width: 100%; }

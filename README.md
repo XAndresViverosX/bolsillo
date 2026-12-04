@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.11.0-5B6CF9?style=flat-square" alt="versión 3.11.0">
+  <img src="https://img.shields.io/badge/versión-3.12.0-5B6CF9?style=flat-square" alt="versión 3.12.0">
   <img src="https://img.shields.io/badge/licencia-MIT-2EA44F?style=flat-square" alt="licencia MIT">
   <img src="https://img.shields.io/badge/sin_frameworks-ni_compilación-151827?style=flat-square" alt="sin frameworks ni compilación">
   <img src="https://img.shields.io/github/last-commit/XAndresViverosX/bolsillo?label=%C3%BAltimo%20cambio&color=5B6CF9&style=flat-square" alt="último cambio">
@@ -73,6 +73,19 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
   </tr>
 </table>
 
+### Comparar equipos lado a lado
+
+<img src="docs/comparar.png" alt="La misma página en un iPhone, un Galaxy, un Pixel y un iPad lado a lado">
+
+Con el botón de comparar (o la tecla `V`) la misma página se abre en varios equipos a la vez, a la misma escala para que se note la diferencia de tamaño. Al desplazar uno, los demás bajan a la misma altura. Arranca con tus favoritos y se agregan o quitan equipos ahí mismo, hasta cinco.
+
+### Más herramientas
+
+- **GIF:** desde el menú de Capturar, o como formato fijo en Ajustes. Sale a 15 cuadros por segundo y 400 px de ancho, hasta 30 segundos.
+- **Reglas y cuadrícula:** se encienden en Ajustes, con cuadrícula de 4, 8, 16 o 24 px. No salen en capturas ni videos.
+- **Recordar el equipo por sitio:** cada sitio abre con el último equipo y la orientación que usaste ahí.
+- **Abrir en tu celular:** un código QR con la dirección actual, al lado del botón de recargar.
+
 ### Dispositivos
 
 - Plegables con botón para pasar de la pantalla exterior a la interior.
@@ -98,7 +111,7 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
 - PNG con marco y fondo transparente, o solo la pantalla, a 1x, 2x o 3x.
 - Página completa de arriba abajo.
 - Fondo y sombra opcionales.
-- Video MP4 (H.264) a 30 o 60 fps, recortado al equipo.
+- Video MP4 (H.264) a 30 o 60 fps, recortado al equipo, o GIF.
 
 ### Demostración
 
@@ -143,6 +156,7 @@ Atajos, cuando el foco no está dentro de la página:
 | `I` | Panel de medidas |
 | `F` | Plegar o desplegar |
 | `P` | Demostración a pantalla completa |
+| `V` | Comparar equipos lado a lado |
 
 ![iPad Air apaisado](docs/tablet.png)
 
@@ -183,6 +197,7 @@ El catálogo está en [`lib/devices.js`](lib/devices.js). Cada equipo se define 
 - Algunos sitios detectan que están dentro de un marco y se niegan a cargar (ciertos inicios de sesión y pasarelas de pago).
 - Los eventos de puntero siguen diciendo `mouse`; lo táctil se simula con eventos `touch*`.
 - No simula el modo oscuro del sistema ni una red lenta.
+- En la vista de comparar, el servidor recibe el User-Agent del equipo principal; dentro de cada página `navigator.userAgent` sí es el de su equipo. Los clics en un enlace no se repiten en los demás equipos, solo el desplazamiento y la barra de direcciones.
 - El video sale con el detalle que cabe en el monitor: una grabación de pestaña no trae más pixeles que los que el equipo ocupa en pantalla.
 
 ## Permisos
@@ -199,6 +214,8 @@ Las piezas de terceros conservan su propia licencia:
 
 - Tipografía [Geist](https://github.com/vercel/geist-font), licencia SIL Open Font (`fonts/OFL.txt`).
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) de Vanilagy, licencia MIT (`lib/mp4-muxer.LICENSE.txt`).
+- [gifenc](https://github.com/mattdesl/gifenc) de Matt DesLauriers, licencia MIT (`lib/gifenc.LICENSE.txt`).
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase, licencia MIT (aviso dentro de `lib/qrcode.mjs`).
 - [GSAP](https://gsap.com) de GreenSock, gratuito bajo su [licencia estándar](https://gsap.com/standard-license) (`lib/gsap.LICENSE.txt`).
 
 Los nombres de los dispositivos son marcas de sus fabricantes y se usan solo para identificar cada modelo. Bolsillo no está afiliada a ninguno.

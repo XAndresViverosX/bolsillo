@@ -6,6 +6,8 @@ import { openAnnotator } from './annotate.js';
 import { recordMp4, mp4Available } from './recorder.js';
 import { autoLang, setLang, getLang, startTranslator } from './i18n.js';
 import { playIntro, playExit } from './intro.js';
+import { recordGif } from './gif.js';
+import qrcode from '../lib/qrcode.mjs';
 
 const PREFIX = '__bolsillo__:';
 const PREFS_KEY = 'prefs2';
@@ -65,6 +67,12 @@ const prefs = {
   recFormat: 'mp4',
   recScale: 2,
   intro: true,
+  rulers: false,
+  grid: false,
+  gridSize: 8,
+  rememberSite: true,
+  sites: {},
+  compareIds: [],
   lang: '',
   capBgColor: '#dfe3ea',
 };
@@ -91,6 +99,10 @@ const state = {
   collapsed: false,
   scrollQuietUntil: 0,
   rec: null,
+  recFormatOnce: null,
+  compare: false,
+  cmpFrames: [],
+  cmpSyncUntil: 0,
   pageTitle: '',
 };
 
@@ -148,6 +160,8 @@ async function loadPrefs() {
   if (!prefs.finishes || typeof prefs.finishes !== 'object') prefs.finishes = {};
   if (!MODE_NAMES[prefs.mode]) prefs.mode = 'browser';
   if (!Array.isArray(prefs.custom)) prefs.custom = [];
+  if (!prefs.sites || typeof prefs.sites !== 'object') prefs.sites = {};
+  if (!Array.isArray(prefs.compareIds)) prefs.compareIds = [];
   if (prefs.capBg !== 'none' && prefs.capBg !== 'custom' && !CAP_BGS[prefs.capBg]) prefs.capBg = 'none';
 }
 
@@ -344,6 +358,7 @@ async function setDevice(id) {
   state.kb.open = false;
   prefs.deviceId = state.device.id;
   savePrefs();
+  rememberSite();
   try {
     await applyRules();
   } catch (e) {
@@ -364,6 +379,7 @@ function rotate() {
   state.landscape = !state.landscape;
   prefs.landscape = state.landscape;
   savePrefs();
+  rememberSite();
   layout();
   animateDevice(state.landscape ? 'rot-l' : 'rot-p');
   const vp = viewport();
@@ -371,6 +387,238 @@ function rotate() {
     state.iframe.contentWindow.postMessage({ __bolsillo: { sw: vp.w, sh: vp.h } }, '*');
   } catch (_) {}
   renderSettings();
+}
+
+// ------------------------------------------------------------------ guías: reglas y cuadrícula
+function rulerSvg(len, horizontal) {
+  const T = 16;
+  let ticks = '';
+  let labels = '';
+  for (let p = 10; p < len; p += 10) {
+    const big = p % 100 === 0;
+    const mid = p % 50 === 0;
+    const k = big ? 9 : mid ? 6 : 3;
+    ticks += horizontal ? `M${p + 0.5} ${T}v-${k}` : `M${T} ${p + 0.5}h-${k}`;
+    if (big) {
+      labels += horizontal
+        ? `<text x="${p + 2.5}" y="8.5">${p}</text>`
+        : `<text transform="translate(8.5 ${p + 2.5}) rotate(90)">${p}</text>`;
+    }
+  }
+  const w = horizontal ? len : T;
+  const hgt = horizontal ? T : len;
+  return `<svg width="${w}" height="${hgt}" viewBox="0 0 ${w} ${hgt}"><path d="${ticks}" stroke="currentColor" stroke-width="1" opacity=".75"/>` +
+    `<g fill="currentColor" font-size="8" font-family='${UI_FONT}' font-weight="600">${labels}</g></svg>`;
+}
+
+function renderGuides(L) {
+  if (!prefs.rulers && !prefs.grid) return;
+  const g = h('div', 'guides');
+  Object.assign(g.style, { left: L.view.x + 'px', top: L.view.y + 'px', width: L.view.w + 'px', height: L.view.h + 'px' });
+  if (prefs.grid) {
+    const n = Number(prefs.gridSize) || 8;
+    const major = n * 4;
+    const grid = h('div', 'guides-grid');
+    grid.style.backgroundImage =
+      `linear-gradient(to right, rgba(240,68,90,.32) 1px, transparent 1px), linear-gradient(to bottom, rgba(240,68,90,.32) 1px, transparent 1px),` +
+      `linear-gradient(to right, rgba(240,68,90,.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(240,68,90,.14) 1px, transparent 1px)`;
+    grid.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${n}px ${n}px, ${n}px ${n}px`;
+    g.appendChild(grid);
+  }
+  if (prefs.rulers) {
+    const x = h('div', 'ruler ruler-x', rulerSvg(L.view.w, true));
+    const y = h('div', 'ruler ruler-y', rulerSvg(L.view.h, false));
+    g.append(x, y, h('div', 'ruler-corner'));
+  }
+  el.ui.appendChild(g);
+}
+
+// ------------------------------------------------------------------ recordar el equipo por sitio
+function siteKey(url) {
+  try {
+    return new URL(url).host || '';
+  } catch (_) {
+    return '';
+  }
+}
+
+function rememberSite() {
+  if (prefs.rememberSite === false || state.compare) return;
+  const key = siteKey(state.url);
+  if (!key) return;
+  delete prefs.sites[key];
+  prefs.sites[key] = { id: state.device.id, l: !!state.landscape };
+  const keys = Object.keys(prefs.sites);
+  if (keys.length > 200) delete prefs.sites[keys[0]];
+  savePrefs();
+}
+
+// Si el sitio tiene un equipo guardado distinto al actual, lo devuelve.
+function siteChoice(url) {
+  if (prefs.rememberSite === false) return null;
+  const saved = prefs.sites[siteKey(url)];
+  if (!saved || !DEVICES.concat(prefs.custom).some((d) => d.id === saved.id)) return null;
+  if (saved.id === state.device.id && !!saved.l === !!state.landscape) return null;
+  return saved;
+}
+
+// ------------------------------------------------------------------ comparar equipos lado a lado
+const CMP_DEFAULT = ['iphone-16', 'galaxy-s25', 'pixel-10'];
+const CMP_MAX = 5;
+
+function compareIds() {
+  let ids = prefs.compareIds.filter((id) => allDevices().some((d) => d.id === id && !d.hidden));
+  if (!ids.length) {
+    ids = prefs.favorites.filter((id) => allDevices().some((d) => d.id === id && !d.hidden)).slice(0, 4);
+    for (const id of CMP_DEFAULT) if (ids.length < 3 && !ids.includes(id)) ids.push(id);
+    prefs.compareIds = ids;
+  }
+  return ids.slice(0, CMP_MAX);
+}
+
+function cmpCard(d, idx) {
+  const fr = buildFrame(d, { landscape: false, finish: prefs.finishes[d.id] || d.finishes[0].hex });
+  const L = screenLayout(d, false, 'app');
+  const card = h('div', 'cmp-card');
+  const dev = h('div', 'cmp-dev');
+  dev.style.width = fr.width + 'px';
+  dev.style.height = fr.height + 'px';
+  const scr = h('div', 'cmp-screen');
+  Object.assign(scr.style, {
+    left: fr.screen.x + 'px', top: fr.screen.y + 'px', width: fr.screen.w + 'px', height: fr.screen.h + 'px',
+    borderRadius: fr.screen.r + 'px',
+  });
+  const ua = userAgentFor(d, CHROME_MAJOR);
+  const f = document.createElement('iframe');
+  f.name = PREFIX + JSON.stringify({
+    ua: ua.ua, platform: ua.platform, vendor: ua.vendor, mobile: ua.mobile,
+    os: d.os === 'android' ? 'android' : 'ios', model: d.model,
+    touch: !!prefs.touch, sw: d.vw, sh: d.vh, cmp: idx,
+  });
+  f.title = d.name;
+  Object.assign(f.style, { left: L.view.x + 'px', top: L.view.y + 'px', width: L.view.w + 'px', height: L.view.h + 'px' });
+  f.src = state.url || 'start.html';
+  scr.appendChild(f);
+  const frame = h('div', 'cmp-frame', fr.svg);
+  dev.append(scr, frame);
+  const label = h('div', 'cmp-label', `<b></b><span>${d.vw} × ${d.vh}</span>`);
+  label.querySelector('b').textContent = d.name;
+  const del = h('button', 'cmp-del', '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg>');
+  del.type = 'button';
+  del.title = 'Quitar de la comparación';
+  del.setAttribute('aria-label', 'Quitar de la comparación');
+  del.addEventListener('click', () => {
+    prefs.compareIds = compareIds().filter((id) => id !== d.id);
+    if (!prefs.compareIds.length) prefs.compareIds = [state.device.id];
+    savePrefs();
+    renderCompare();
+  });
+  label.appendChild(del);
+  card.append(dev, label);
+  return { card, dev, fr, iframe: f };
+}
+
+function renderCompare() {
+  const box = $('compare');
+  const ids = compareIds();
+  const row = h('div', 'cmp-row');
+  const cards = ids.map((id, i) => cmpCard(findDevice(id), i));
+  state.cmpFrames = cards.map((c) => c.iframe);
+  cards.forEach((c) => row.appendChild(c.card));
+  if (ids.length < CMP_MAX) {
+    const add = h('button', 'cmp-add', '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span>Agregar equipo</span>');
+    add.type = 'button';
+    add.id = 'cmpAdd';
+    add.setAttribute('aria-haspopup', 'dialog');
+    add.addEventListener('click', () => {
+      renderDeviceList();
+      if (togglePopover(el.devicePanel, add, 'center')) el.search.focus();
+    });
+    row.appendChild(add);
+  }
+  const note = h('p', 'cmp-sync', 'El desplazamiento va sincronizado entre los equipos.');
+  box.replaceChildren(row, note);
+  fitCompare(cards);
+}
+
+function fitCompare(cards) {
+  const box = $('compare');
+  if (!cards) cards = [...box.querySelectorAll('.cmp-card')].map((card) => ({ card, dev: card.querySelector('.cmp-dev'), fr: { width: parseFloat(card.querySelector('.cmp-dev').style.width), height: parseFloat(card.querySelector('.cmp-dev').style.height) } }));
+  if (!cards.length) return;
+  const gap = 34;
+  const availW = box.clientWidth - 48 - (cards.length < CMP_MAX ? 150 : 0) - gap * (cards.length - 1);
+  const availH = box.clientHeight - 40 - 44;
+  const sumW = cards.reduce((a, c) => a + c.fr.width, 0);
+  const maxH = Math.max(...cards.map((c) => c.fr.height));
+  const k = Math.min(1, availW / sumW, availH / maxH);
+  cards.forEach((c, i) => {
+    c.dev.style.transform = `scale(${k})`;
+    c.card.style.width = c.fr.width * k + 'px';
+    c.card.style.marginRight = i < cards.length - 1 ? gap + 'px' : '0';
+    c.dev.parentNode.style.height = '';
+    c.dev.style.marginBottom = -(c.fr.height * (1 - k)) + 'px';
+    c.dev.style.marginRight = -(c.fr.width * (1 - k)) + 'px';
+  });
+  const add = box.querySelector('.cmp-add');
+  if (add) add.style.marginLeft = gap + 'px';
+}
+
+function setCompare(on) {
+  if (on === state.compare) return;
+  if (on && state.rec) stopRecord();
+  closePopover();
+  state.compare = on;
+  document.body.classList.toggle('compare', on);
+  $('btnCompare').setAttribute('aria-pressed', String(on));
+  const box = $('compare');
+  if (on) {
+    // El equipo principal se desmonta para que su página no siga corriendo detrás.
+    el.view.replaceChildren();
+    state.iframe = null;
+    box.hidden = false;
+    renderCompare();
+    if (window.gsap) window.gsap.from(box.querySelectorAll('.cmp-card, .cmp-add'), { y: 40, opacity: 0, duration: 0.55, stagger: 0.07, ease: 'back.out(1.6)' });
+  } else {
+    box.replaceChildren();
+    box.hidden = true;
+    state.cmpFrames = [];
+    layout();
+    mountIframe();
+    animateDevice('swap');
+  }
+}
+
+// Un equipo de la comparación se desplazó: los demás van a la misma altura relativa.
+function onCompareScroll(msg) {
+  if (performance.now() < state.cmpSyncUntil && msg.cmp !== state.cmpLeader) return;
+  state.cmpLeader = msg.cmp;
+  state.cmpSyncUntil = performance.now() + 220;
+  const ratio = msg.range > 0 ? Math.min(1, Math.max(0, msg.y / msg.range)) : 0;
+  state.cmpFrames.forEach((_, i) => {
+    if (i === msg.cmp) return;
+    chrome.tabs.sendMessage(state.tabId, { type: 'bolsillo-cmd', cmd: 'scrollRatio', ratio, cmp: i }).catch(() => {});
+  });
+}
+
+// ------------------------------------------------------------------ abrir en el celular (QR)
+function renderQr() {
+  const url = state.url;
+  const box = $('qrCode');
+  if (!url) {
+    box.replaceChildren();
+    $('qrUrl').textContent = '';
+    $('qrHint').textContent = 'Abre una página primero.';
+    return;
+  }
+  const qr = qrcode(0, 'M');
+  qr.addData(url);
+  qr.make();
+  box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+  $('qrUrl').textContent = url;
+  const local = /^https?:\/\/(localhost|127\.[\d.]+|\[::1\]|[^/]+\.(local|test|localhost))(:|\/|$)/i.test(url);
+  $('qrHint').textContent = local
+    ? 'Esta dirección es de tu computador: el celular no la abre. Usa la IP del computador en tu red, por ejemplo 192.168.1.20 con el mismo puerto.'
+    : 'Escanéalo con la cámara del celular.';
 }
 
 // ------------------------------------------------------------------ interfaz dentro de la pantalla
@@ -480,6 +728,7 @@ function renderChrome() {
   const browser = prefs.mode === 'browser';
   el.screen.style.background = page;
   el.ui.replaceChildren();
+  renderGuides(L);
 
   const block = (css, bg) => {
     const b = h('div', 'ui-block');
@@ -765,6 +1014,17 @@ async function exitSimulator() {
 function setUrl(url) {
   const changedHost = hostOf(url) !== hostOf(state.url);
   state.url = url;
+  if (changedHost && state.frame && !state.compare && !state.capturing && !state.rec) {
+    const saved = siteChoice(url);
+    if (saved) {
+      state.landscape = !!saved.l;
+      prefs.landscape = state.landscape;
+      setTimeout(() => {
+        setDevice(saved.id);
+        toast(`Equipo recordado para ${siteKey(url)}: ${findDevice(saved.id).name}`);
+      }, 0);
+    }
+  }
   if (document.activeElement !== el.url) el.url.value = url;
   try {
     const u = new URL(location.href);
@@ -781,12 +1041,14 @@ function navigate(raw) {
   if (!url) return;
   setUrl(url);
   el.url.value = url;
-  if (state.iframe) state.iframe.src = url;
+  if (state.compare) state.cmpFrames.forEach((f) => (f.src = url));
+  else if (state.iframe) state.iframe.src = url;
   else mountIframe();
 }
 
 function reload() {
-  if (state.url && state.iframe) state.iframe.src = state.url;
+  if (state.compare) state.cmpFrames.forEach((f) => (f.src = state.url || 'start.html'));
+  else if (state.url && state.iframe) state.iframe.src = state.url;
 }
 
 function onFrameNavigation(details) {
@@ -992,6 +1254,10 @@ function renderSettings() {
   el.chkFixedTime.checked = !!prefs.fixedTime;
   el.chkAnnotate.checked = !!prefs.annotate;
   $('chkIntro').checked = prefs.intro !== false;
+  $('chkRulers').checked = !!prefs.rulers;
+  $('chkGrid').checked = !!prefs.grid;
+  $('chkSite').checked = prefs.rememberSite !== false;
+  markSeg($('segGrid'), prefs.gridSize);
   markSeg($('segLang'), currentLang());
   el.capBgColor.value = prefs.capBgColor;
   el.capBgs.querySelectorAll('.swatch').forEach((b) => {
@@ -1403,6 +1669,8 @@ async function toggleRecord() {
     return;
   }
   closePopover();
+  const format = state.recFormatOnce || prefs.recFormat;
+  state.recFormatOnce = null;
   const fps = Number(prefs.recFps) === 30 ? 30 : 60;
   const bitrate = REC_BITRATE[prefs.recQuality] || REC_BITRATE.alta;
   let stream;
@@ -1445,7 +1713,21 @@ async function toggleRecord() {
 
     let mp4 = null;
     let mp4Error = '';
-    if (prefs.recFormat !== 'webm' && mp4Available()) {
+    let gif = null;
+    if (format === 'gif') {
+      gif = await recordGif(out.getVideoTracks()[0], {
+        fps: 15,
+        width: 400,
+        onLimit: () => {
+          toast('El GIF llegó a 30 segundos. Se guarda hasta ahí.');
+          stopRecord();
+        },
+      });
+      if (state.rec !== rec) {
+        gif.finish().catch(() => {});
+        return;
+      }
+    } else if (format !== 'webm' && mp4Available()) {
       try {
         mp4 = await recordMp4(out.getVideoTracks()[0], { fps, quality: prefs.recQuality, scale: Number(prefs.recScale) === 1 ? 1 : 2 });
       } catch (e) {
@@ -1459,7 +1741,14 @@ async function toggleRecord() {
       if (mp4) mp4.finish().catch(() => {});
       return;
     }
-    if (mp4) {
+    if (gif) {
+      rec.finish = gif.finish;
+      rec.ext = 'gif';
+      rec.describe = () => {
+        const i = gif.info();
+        return `GIF ${i.width} × ${i.height}, ${i.frames} cuadros`;
+      };
+    } else if (mp4) {
       rec.finish = mp4.finish;
       rec.ext = 'mp4';
       rec.describe = () => {
@@ -1471,7 +1760,7 @@ async function toggleRecord() {
     } else {
       rec.finish = recordWebm(out, bitrate);
       rec.ext = 'webm';
-      rec.describe = () => `WebM, ${how}` + (prefs.recFormat !== 'webm' ? `. No se pudo en MP4${mp4Error ? ': ' + mp4Error : ''}` : '');
+      rec.describe = () => `WebM, ${how}` + (format !== 'webm' ? `. No se pudo en MP4${mp4Error ? ': ' + mp4Error : ''}` : '');
     }
     track.addEventListener('ended', stopRecord);
 
@@ -1686,6 +1975,15 @@ function bind() {
     const pick = e.target.closest('.dev-pick');
     if (pick) {
       closePopover();
+      if (state.compare) {
+        const ids = compareIds();
+        if (!ids.includes(pick.dataset.id) && ids.length < CMP_MAX) {
+          prefs.compareIds = ids.concat(pick.dataset.id);
+          savePrefs();
+          renderCompare();
+        }
+        return;
+      }
       setDevice(pick.dataset.id);
     }
   });
@@ -1697,6 +1995,11 @@ function bind() {
     if (!b) return;
     if (b.dataset.shot === 'page') {
       captureFullPage();
+      return;
+    }
+    if (b.dataset.shot === 'gif') {
+      state.recFormatOnce = 'gif';
+      toggleRecord();
       return;
     }
     const [kind, how] = b.dataset.shot.split('-');
@@ -1812,6 +2115,34 @@ function bind() {
   el.btnRec.addEventListener('click', toggleRecord);
   $('btnExit').addEventListener('click', exitSimulator);
   $('brand').addEventListener('click', () => playIntro());
+  $('btnCompare').addEventListener('click', () => setCompare(!state.compare));
+  $('btnQr').addEventListener('click', () => {
+    renderQr();
+    togglePopover($('qrPanel'), $('btnQr'), 'center');
+  });
+  $('btnQrCopy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(state.url || '');
+      toast('Dirección copiada');
+    } catch (_) {}
+  });
+  for (const [id, key] of [['chkRulers', 'rulers'], ['chkGrid', 'grid'], ['chkSite', 'rememberSite']]) {
+    $(id).addEventListener('change', () => {
+      prefs[key] = $(id).checked;
+      savePrefs();
+      if (key === 'rememberSite') {
+        if (prefs.rememberSite) rememberSite();
+      } else renderChrome();
+    });
+  }
+  $('segGrid').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    prefs.gridSize = Number(b.dataset.v);
+    savePrefs();
+    renderSettings();
+    renderChrome();
+  });
   el.btnDemo.addEventListener('click', () => setPresent(true));
   el.demoExit.addEventListener('click', () => setPresent(false));
   el.demoPrev.addEventListener('click', () => demoStep(-1));
@@ -1878,6 +2209,7 @@ function bind() {
       f: toggleFold,
       p: () => setPresent(true),
       g: toggleRecord,
+      v: () => setCompare(!state.compare),
       1: () => setMode('browser'),
       2: () => setMode('app'),
       3: () => setMode('full'),
@@ -1908,7 +2240,8 @@ function bind() {
   window.addEventListener('resize', () => {
     if (state.capturing) return;
     closePopover();
-    fit();
+    if (state.compare) fitCompare();
+    else fit();
   });
 
   chrome.webNavigation.onCommitted.addListener(onFrameNavigation);
@@ -1919,6 +2252,11 @@ function bind() {
   // La página simulada avisa su color de fondo o theme-color.
   chrome.runtime.onMessage.addListener((msg, sender, respond) => {
     if (!msg || !sender.tab || sender.tab.id !== state.tabId) return;
+    if (msg.cmp != null) {
+      // Viene de un equipo de la comparación: solo interesa el desplazamiento.
+      if (state.compare && msg.type === 'bolsillo-scroll') onCompareScroll(msg);
+      return;
+    }
     if (msg.type === 'bolsillo-theme') {
       setPageColor(msg.color, msg.bg);
     } else if (msg.type === 'bolsillo-title') {
@@ -1964,6 +2302,11 @@ async function init() {
   const initial = new URLSearchParams(location.search).get('url') || '';
   setUrl(/^https?:\/\//i.test(initial) ? initial : '');
   el.url.value = state.url;
+  const saved = state.url ? siteChoice(state.url) : null;
+  if (saved) {
+    state.device = findDevice(saved.id);
+    state.landscape = !!saved.l;
+  }
 
   try {
     // El zoom de las capturas se aplica solo a esta pestaña.

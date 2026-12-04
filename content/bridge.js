@@ -8,7 +8,19 @@
     const own = new URL(chrome.runtime.getURL('')).origin;
     if (ao[ao.length - 1] !== own) return;
 
+    // En la vista de comparar cada equipo lleva un número; con él se etiquetan sus avisos
+    // y se filtran las órdenes del simulador.
+    let cmpId = null;
+    try {
+      if (window.parent === window.top && window.name.startsWith('__bolsillo__:')) {
+        const c = JSON.parse(window.name.slice(13)).cmp;
+        if (typeof c === 'number') cmpId = c;
+      }
+    } catch (_) {}
+    let syncedUntil = 0;
+
     const send = (msg, cb) => {
+      if (cmpId !== null) msg.cmp = cmpId;
       try {
         const p = chrome.runtime.sendMessage(msg);
         if (p && p.then) p.then((r) => cb && cb(r)).catch(() => {});
@@ -161,11 +173,13 @@
           const dy = y - lastY;
           lastY = y;
           if (!dy) return;
+          // Un desplazamiento que vino de otro equipo de la comparación no se reenvía.
+          if (cmpId !== null && performance.now() < syncedUntil) return;
           send({
             type: 'bolsillo-scroll', y, dy,
             range: document.documentElement.scrollHeight - window.innerHeight,
           });
-        }, 90);
+        }, cmpId !== null ? 24 : 90);
       },
       { passive: true }
     );
@@ -199,6 +213,14 @@
 
     chrome.runtime.onMessage.addListener((msg, _sender, respond) => {
       if (!msg || msg.type !== 'bolsillo-cmd') return;
+      // Cada orden va al equipo principal o a uno concreto de la comparación.
+      if ((msg.cmp ?? null) !== cmpId) return;
+      if (msg.cmd === 'scrollRatio') {
+        const range = document.documentElement.scrollHeight - window.innerHeight;
+        syncedUntil = performance.now() + 160;
+        window.scrollTo({ top: Math.round(range * msg.ratio), left: 0, behavior: 'instant' });
+        return;
+      }
       const doc = document.documentElement;
       if (msg.cmd === 'measure') {
         respond({

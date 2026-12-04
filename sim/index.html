@@ -22,6 +22,9 @@
       <button class="btn" id="btnFwd" type="button" title="Adelante" aria-label="Adelante">
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5"/></svg>
       </button>
+      <button class="btn" id="btnQr" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="qrPanel" title="Abrir en tu celular" aria-label="Abrir en tu celular">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1"/><path d="M11.5 11.5h2.2v2.2M17 11.5v1M11.5 16.9h2.2M16 15v2h1"/></svg>
+      </button>
       <button class="btn" id="btnReload" type="button" title="Recargar" aria-label="Recargar">
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 10a5.5 5.5 0 1 1-1.7-4"/><path d="M14.5 3v3.5H11"/></svg>
       </button>
@@ -41,6 +44,9 @@
       <span class="sep" aria-hidden="true"></span>
       <button class="btn" id="btnRotate" type="button" title="Girar (R)" aria-label="Girar el dispositivo">
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="6.5" y="2.5" width="7" height="12" rx="1.6"/><path d="M3 12.5a7 7 0 0 0 6 5"/><path d="M9.8 15.3 9 17.6l-2.3-.9"/></svg>
+      </button>
+      <button class="btn" id="btnCompare" type="button" aria-pressed="false" title="Comparar equipos lado a lado (V)" aria-label="Comparar equipos lado a lado">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="6.5" height="12" rx="1.6"/><rect x="11" y="2.5" width="6.5" height="15" rx="1.6"/></svg>
       </button>
       <button class="btn" id="btnFold" type="button" title="Plegar o desplegar (F)" aria-label="Plegar o desplegar" hidden>
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M10 4v12" stroke-dasharray="1.8 1.8"/></svg>
@@ -119,6 +125,7 @@
         </div>
         <p class="readout" id="readout"></p>
       </div>
+      <div class="cmp-view" id="compare" hidden></div>
     </main>
 
     <aside class="inspector" id="inspector" aria-label="Medidas del dispositivo" hidden>
@@ -162,7 +169,18 @@
     <button type="button" role="menuitem" data-shot="page">Guardar la página completa</button>
     <button type="button" role="menuitem" data-shot="frame-copy">Copiar con marco</button>
     <button type="button" role="menuitem" data-shot="screen-copy">Copiar solo la pantalla</button>
+    <hr class="menu-sep">
+    <button type="button" role="menuitem" data-shot="gif">Grabar un GIF</button>
   </div>
+
+  <!-- Abrir en el celular -->
+  <section class="popover qr-panel" id="qrPanel" role="dialog" aria-labelledby="qrTitle" hidden>
+    <h2 id="qrTitle">Abrir en tu celular</h2>
+    <div class="qr-code" id="qrCode"></div>
+    <p class="qr-url" id="qrUrl"></p>
+    <p class="hint" id="qrHint">Escanéalo con la cámara del celular.</p>
+    <button type="button" class="wide-btn" id="btnQrCopy">Copiar la dirección</button>
+  </section>
 
   <!-- Ajustes: panel lateral -->
   <section class="popover drawer" id="settingsPanel" role="dialog" aria-labelledby="settingsTitle" hidden>
@@ -196,6 +214,28 @@
             <button type="button" data-v="claro">Claro</button>
           </div>
         </div>
+      </section>
+
+      <section class="group">
+        <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3h14v4H7v10H3z"/><path d="M6 3v2M9 3v2M12 3v2M15 3v2M3 10h2M3 13h2"/></svg>Guías</h3>
+        <label class="switch-row">
+          <input type="checkbox" id="chkRulers">
+          <span>Reglas<small>Reglas en px CSS arriba y a la izquierda de la página.</small></span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chkGrid">
+          <span>Cuadrícula<small>Una retícula encima de la página para revisar alineaciones.</small></span>
+        </label>
+        <div class="field">
+          <span class="field-label" id="lblGrid">Tamaño de la cuadrícula</span>
+          <div class="seg" id="segGrid" role="radiogroup" aria-labelledby="lblGrid">
+            <button type="button" data-v="4">4 px</button>
+            <button type="button" data-v="8">8 px</button>
+            <button type="button" data-v="16">16 px</button>
+            <button type="button" data-v="24">24 px</button>
+          </div>
+        </div>
+        <p class="hint">No salen en las capturas ni en los videos.</p>
       </section>
 
       <section class="group">
@@ -250,6 +290,7 @@
             <div class="seg" id="segRecFmt" role="radiogroup" aria-label="Formato del video">
               <button type="button" data-v="mp4">MP4</button>
               <button type="button" data-v="webm">WebM</button>
+              <button type="button" data-v="gif">GIF</button>
             </div>
           </div>
           <div class="field">
@@ -261,6 +302,7 @@
           </div>
         </div>
         <p class="hint">El video sale con el detalle que cabe en tu pantalla. Para que salga más grande, graba en Demostración.</p>
+        <p class="hint">El GIF sale a 15 cuadros por segundo y 400 px de ancho, hasta 30 segundos.</p>
       </section>
 
       <section class="group">
@@ -280,6 +322,10 @@
         <label class="switch-row">
           <input type="checkbox" id="chkFixedTime">
           <span>Hora fija 9:41 en la barra de estado</span>
+        </label>
+        <label class="switch-row">
+          <input type="checkbox" id="chkSite">
+          <span>Recordar el equipo por sitio<small>Cada sitio abre con el último equipo y la orientación que usaste ahí.</small></span>
         </label>
         <label class="switch-row">
           <input type="checkbox" id="chkIntro">
@@ -309,6 +355,7 @@
           <div><dt><kbd>S</kbd></dt><dd>Áreas seguras</dd></div>
           <div><dt><kbd>I</kbd></dt><dd>Medidas</dd></div>
           <div><dt><kbd>F</kbd></dt><dd>Plegar</dd></div>
+          <div><dt><kbd>V</kbd></dt><dd>Comparar</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Cerrar</dd></div>
         </dl>
         <p class="hint">Funcionan cuando el foco no está dentro de la página.</p>
