@@ -130,6 +130,13 @@ function h(tag, cls, html) {
 }
 
 let toastTimer = 0;
+// Un aviso que se queda hasta que otro lo reemplace (mientras algo trabaja).
+function toastHold(msg) {
+  el.toast.textContent = msg;
+  el.toast.classList.add('show');
+  clearTimeout(toastTimer);
+}
+
 function toast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
@@ -1559,6 +1566,10 @@ async function pageRender(scale, full, maxPx) {
     const bg = [body, de].map((e) => e && getComputedStyle(e).backgroundColor).find(opaque) || '#ffffff';
     const sx = scrollX;
     const sy = scrollY;
+    // Las imágenes diferidas que todavía no cargaron se piden ya; si no, la captura las espera en vano.
+    document.querySelectorAll('img[loading="lazy"]').forEach((img) => {
+      if (!img.complete) img.loading = 'eager';
+    });
     const fetchFn = (url) =>
       new Promise((res) => {
         try {
@@ -1568,7 +1579,7 @@ async function pageRender(scale, full, maxPx) {
         }
       });
     const canvas = await ms.domToCanvas(de, {
-      width: W, height: H, scale: k, backgroundColor: bg, fetchFn, timeout: 20000,
+      width: W, height: H, scale: k, backgroundColor: bg, fetchFn, timeout: 4000,
       filter: (n) => !(n.nodeType === 1 && /^BOLSILLO-/.test(n.tagName)),
       onCloneNode: (root) => {
         if (full || !root || !root.style) return;
@@ -1588,7 +1599,14 @@ async function pageRender(scale, full, maxPx) {
   }
 }
 
+const withTimeout = (p, ms, msg) =>
+  Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms))]);
+
 async function renderPageImage(scale, full = false) {
+  return withTimeout(renderPageImageNow(scale, full), full ? 40000 : 15000, 'la página tardó demasiado');
+}
+
+async function renderPageImageNow(scale, full) {
   const frames = await chrome.webNavigation.getAllFrames({ tabId: state.tabId });
   const f = frames && frames.find((x) => x.parentFrameId === 0 && /^(https?|file):/i.test(x.url));
   if (!f) throw new Error('la página no está lista');
@@ -1632,6 +1650,7 @@ async function capture(kind, dest) {
   if (prefs.capMode !== 'exacta' && window.modernScreenshot) {
     state.capturing = true;
     el.split.setAttribute('aria-busy', 'true');
+    toastHold('Tomando la captura…');
     try {
       const shot = await grabBackground(Number(prefs.captureScale) || 2);
       const out = kind === 'frame' ? await composeWithFrame(shot, base) : shot;
@@ -1640,7 +1659,7 @@ async function capture(kind, dest) {
       return;
     } catch (e) {
       console.warn('Bolsillo: la captura en segundo plano falló, se usa la exacta.', e);
-      toast('No se pudo en segundo plano. Se toma la captura exacta.');
+      toast('No se pudo en segundo plano (' + e.message + '). Se toma la captura exacta.');
     } finally {
       state.capturing = false;
       el.split.removeAttribute('aria-busy');
@@ -1677,6 +1696,7 @@ async function captureFullPage() {
   if (prefs.capMode !== 'exacta' && window.modernScreenshot) {
     state.capturing = true;
     el.split.setAttribute('aria-busy', 'true');
+    toastHold('Tomando la página completa…');
     let done = false;
     try {
       const { img } = await renderPageImage(Number(prefs.captureScale) || 2, true);

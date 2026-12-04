@@ -54,7 +54,8 @@ chrome.webNavigation.onCommitted.addListener(leftSimulator);
 // página que está dentro del simulador.
 chrome.runtime.onMessage.addListener((msg, sender, respond) => {
   if (!msg || msg.type !== 'bolsillo-fetch' || typeof msg.url !== 'string') return;
-  if (!sender.tab || !sender.tab.url || !sender.tab.url.startsWith(SIM_URL) || !sender.frameId) return;
+  // Solo desde un marco dentro de una pestaña (la página del simulador), nunca desde otra extensión.
+  if (sender.id !== chrome.runtime.id || !sender.tab || !sender.frameId) return;
   if (!/^https?:/i.test(msg.url)) {
     respond({ data: false });
     return;
