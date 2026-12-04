@@ -68,6 +68,7 @@ const prefs = {
   recScale: 2,
   intro: true,
   capMode: 'fondo',
+  bgFail: {},
   colors: [],
   rulers: false,
   grid: false,
@@ -174,6 +175,7 @@ async function loadPrefs() {
   if (!Array.isArray(prefs.compareIds)) prefs.compareIds = [];
   if (!Array.isArray(prefs.colors)) prefs.colors = [];
   if (prefs.capMode !== 'exacta') prefs.capMode = 'fondo';
+  if (!prefs.bgFail || typeof prefs.bgFail !== 'object') prefs.bgFail = {};
   if (prefs.capBg !== 'none' && prefs.capBg !== 'custom' && !CAP_BGS[prefs.capBg]) prefs.capBg = 'none';
 }
 
@@ -1573,6 +1575,7 @@ async function pageRender(scale, full, maxPx) {
     const fetchFn = (url) =>
       new Promise((res) => {
         try {
+          if (new URL(url, location.href).origin === location.origin) return res(false);
           chrome.runtime.sendMessage({ type: 'bolsillo-fetch', url }, (r) => res(r && r.data ? r.data : false));
         } catch (_) {
           res(false);
@@ -1603,7 +1606,7 @@ const withTimeout = (p, ms, msg) =>
   Promise.race([p, new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), ms))]);
 
 async function renderPageImage(scale, full = false) {
-  return withTimeout(renderPageImageNow(scale, full), full ? 40000 : 15000, 'la página tardó demasiado');
+  return withTimeout(renderPageImageNow(scale, full), full ? 30000 : 10000, 'la página tardó demasiado');
 }
 
 async function renderPageImageNow(scale, full) {
@@ -1616,6 +1619,52 @@ async function renderPageImageNow(scale, full) {
   const out = r && r.result;
   if (!out || out.error || !out.url) throw new Error((out && out.error) || 'sin imagen');
   return { img: await loadImage(out.url), k: out.k };
+}
+
+// Foto rápida de la pantalla del equipo tal como se ve, sin agrandar nada (sirve para comprobar
+// que la captura en segundo plano salió bien).
+async function grabVisibleScreen() {
+  const dataUrl = await chrome.tabs.captureVisibleTab(state.windowId, { format: 'png' });
+  state.lastGrab = performance.now();
+  const img = await loadImage(dataUrl);
+  const r = el.screen.getBoundingClientRect();
+  const k = img.naturalWidth / window.innerWidth;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(r.width * k));
+  c.height = Math.max(1, Math.round(r.height * k));
+  c.getContext('2d').drawImage(img, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, c.width, c.height);
+  return c;
+}
+
+// Diferencia media (0 a 255) entre dos imágenes reducidas a una cuadrícula pequeña.
+function imageDiff(a, b) {
+  const W = 36;
+  const H = Math.max(1, Math.round((W * a.height) / a.width));
+  const px = (src) => {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(src, 0, 0, W, H);
+    return x.getImageData(0, 0, W, H).data;
+  };
+  const pa = px(a);
+  const pb = px(b);
+  const n = pa.length / 4;
+  let sum = 0;
+  const ga = [];
+  const gb = [];
+  for (let i = 0; i < pa.length; i += 4) {
+    sum += (Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2])) / 3;
+    ga.push((pa[i] + pa[i + 1] + pa[i + 2]) / 3);
+    gb.push((pb[i] + pb[i + 1] + pb[i + 2]) / 3);
+  }
+  const std = (g) => {
+    const m = g.reduce((x, y) => x + y, 0) / g.length;
+    return Math.sqrt(g.reduce((x, y) => x + (y - m) ** 2, 0) / g.length);
+  };
+  // Una captura casi lisa cuando la pantalla tiene detalle es una captura en blanco.
+  return { diff: sum / n, flat: std(ga) < 0.4 * std(gb) };
 }
 
 async function grabBackground(scale) {
@@ -1647,19 +1696,32 @@ async function capture(kind, dest) {
     return;
   }
   const base = state.frame;
-  if (prefs.capMode !== 'exacta' && window.modernScreenshot) {
+  // Un sitio que ya salió mal en segundo plano va directo a la exacta.
+  if (prefs.capMode !== 'exacta' && window.modernScreenshot && !prefs.bgFail[siteKey(state.url)]) {
     state.capturing = true;
     el.split.setAttribute('aria-busy', 'true');
-    toastHold('Tomando la captura…');
     try {
+      // Primero una foto de lo que se ve, para comparar; después el aviso (que podría taparla).
+      const ref = await grabVisibleScreen().catch(() => null);
+      toastHold('Tomando la captura…');
       const shot = await grabBackground(Number(prefs.captureScale) || 2);
+      if (ref) {
+        const { diff, flat } = imageDiff(shot, ref);
+        console.info('Bolsillo: diferencia con la pantalla', diff.toFixed(1), flat ? '(lisa)' : '');
+        if (diff > 24 || flat) throw new Error(flat ? 'salió en blanco' : 'salió distinta a la pantalla');
+      }
       const out = kind === 'frame' ? await composeWithFrame(shot, base) : shot;
       state.capturing = false;
       await deliver(out, kind === 'frame' ? 'marco' : 'pantalla', dest);
       return;
     } catch (e) {
       console.warn('Bolsillo: la captura en segundo plano falló, se usa la exacta.', e);
-      toast('No se pudo en segundo plano (' + e.message + '). Se toma la captura exacta.');
+      const key = siteKey(state.url);
+      if (key) {
+        prefs.bgFail[key] = 1;
+        savePrefs();
+      }
+      toast('No se pudo en segundo plano (' + e.message + '). Se toma la captura exacta, y en este sitio se usará siempre.');
     } finally {
       state.capturing = false;
       el.split.removeAttribute('aria-busy');
