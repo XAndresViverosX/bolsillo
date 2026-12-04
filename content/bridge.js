@@ -33,7 +33,8 @@
     style.textContent =
       '*{scrollbar-width:none!important}' +
       '::-webkit-scrollbar{width:0!important;height:0!important;display:none!important}' +
-      '[data-bolsillo-fx="h"]{visibility:hidden!important}';
+      '[data-bolsillo-fx="h"]{visibility:hidden!important}' +
+      'html[data-bolsillo-inspect],html[data-bolsillo-inspect] *{cursor:crosshair!important}';
     const mount = () => {
       const host = document.head || document.documentElement;
       if (!host) return false;
@@ -184,6 +185,171 @@
       { passive: true }
     );
 
+    // ---- inspector de elementos ------------------------------------------------------
+    // Al pasar el puntero se dibuja la caja del elemento (contenido, relleno y margen, con los
+    // colores de las herramientas de desarrollo) y una ficha con su tamaño, tipografía y colores.
+    // Un clic copia esos estilos. Esc o el mismo botón lo apagan.
+    const INSPECT = (() => {
+      let on = false;
+      let host = null;
+      let root = null;
+      let current = null;
+      let W = { font: 'Fuente', color: 'Color', bg: 'Fondo', pad: 'Relleno', mar: 'Margen', rad: 'Radio', none: 'transparente' };
+      const WORDS_EN = { font: 'Font', color: 'Color', bg: 'Background', pad: 'Padding', mar: 'Margin', rad: 'Radius', none: 'transparent' };
+      const WORDS_ES = W;
+      const px = (v) => Math.round(parseFloat(v) * 10) / 10 || 0;
+      const hex = (c) => {
+        const m = /rgba?\(([^)]+)\)/.exec(c || '');
+        if (!m) return c || '';
+        const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number);
+        const hx = (n) => Math.round(n).toString(16).padStart(2, '0');
+        const a = p.length > 3 ? p[3] : 1;
+        if (a === 0) return W.none;
+        return '#' + hx(p[0]) + hx(p[1]) + hx(p[2]) + (a < 1 ? hx(a * 255) : '');
+      };
+      const four = (cs, k) => {
+        const v = ['Top', 'Right', 'Bottom', 'Left'].map((s) => px(cs[k + s]));
+        if (v.every((x) => x === v[0])) return String(v[0]);
+        if (v[0] === v[2] && v[1] === v[3]) return v[0] + ' ' + v[1];
+        return v.join(' ');
+      };
+      const name = (el) => {
+        let s = el.tagName.toLowerCase();
+        if (el.id) s += '#' + el.id;
+        const cls = [...el.classList].slice(0, 2);
+        if (cls.length) s += '.' + cls.join('.');
+        return s;
+      };
+      const build = () => {
+        host = document.createElement('bolsillo-inspect');
+        host.style.cssText = 'all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none';
+        root = host.attachShadow({ mode: 'closed' });
+        root.innerHTML =
+          '<style>' +
+          '.b{position:fixed;box-sizing:border-box;border-style:solid}' +
+          '.m{border-color:rgba(246,178,107,.55)}' +
+          '.p{border-color:rgba(147,196,125,.6);background:rgba(111,168,220,.55)}' +
+          '.t{position:fixed;max-width:min(300px,calc(100vw - 16px));background:#15171f;color:#eef0f5;border-radius:9px;padding:8px 10px;' +
+          'font:500 11.5px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35)}' +
+          '.t b{font-weight:650;color:#8fb4ff}.t .s{color:#a3a8b8}.t i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px -1px 0;box-shadow:0 0 0 1px rgba(255,255,255,.25)}' +
+          '</style><div class="b m"></div><div class="b p"></div><div class="t"></div>';
+        document.documentElement.appendChild(host);
+      };
+      const info = (el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
+        return {
+          name: name(el), w: px(r.width), h: px(r.height),
+          font: `${px(cs.fontSize)}px / ${cs.lineHeight === 'normal' ? 'normal' : px(cs.lineHeight) + 'px'}, ${cs.fontWeight}, ${family}`,
+          color: hex(cs.color), bg: hex(cs.backgroundColor),
+          pad: four(cs, 'padding'), mar: four(cs, 'margin'), radius: px(cs.borderTopLeftRadius),
+          cs, r,
+        };
+      };
+      const draw = (el) => {
+        const i = info(el);
+        const { cs, r } = i;
+        const mt = px(cs.marginTop), mr = px(cs.marginRight), mb = px(cs.marginBottom), ml = px(cs.marginLeft);
+        const m = root.querySelector('.m');
+        Object.assign(m.style, {
+          left: r.left - Math.max(0, ml) + 'px', top: r.top - Math.max(0, mt) + 'px',
+          width: r.width + Math.max(0, ml) + Math.max(0, mr) + 'px', height: r.height + Math.max(0, mt) + Math.max(0, mb) + 'px',
+          borderWidth: `${Math.max(0, mt)}px ${Math.max(0, mr)}px ${Math.max(0, mb)}px ${Math.max(0, ml)}px`,
+        });
+        const bt = px(cs.borderTopWidth), br = px(cs.borderRightWidth), bb = px(cs.borderBottomWidth), bl = px(cs.borderLeftWidth);
+        const p = root.querySelector('.p');
+        Object.assign(p.style, {
+          left: r.left + bl + 'px', top: r.top + bt + 'px', width: Math.max(0, r.width - bl - br) + 'px', height: Math.max(0, r.height - bt - bb) + 'px',
+          borderWidth: `${px(cs.paddingTop)}px ${px(cs.paddingRight)}px ${px(cs.paddingBottom)}px ${px(cs.paddingLeft)}px`,
+        });
+        const t = root.querySelector('.t');
+        const sw = (c) => (c && c !== W.none ? `<i style="background:${c}"></i>` : '');
+        t.innerHTML =
+          `<b></b> <span class="s">${i.w} × ${i.h}</span><br>` +
+          `<span class="s">${W.font}</span> ${i.font.replace(/</g, '')}<br>` +
+          `<span class="s">${W.color}</span> ${sw(i.color)}${i.color} &nbsp;<span class="s">${W.bg}</span> ${sw(i.bg)}${i.bg}<br>` +
+          `<span class="s">${W.pad}</span> ${i.pad} &nbsp;<span class="s">${W.mar}</span> ${i.mar}` +
+          (i.radius ? ` &nbsp;<span class="s">${W.rad}</span> ${i.radius}` : '');
+        t.querySelector('b').textContent = i.name;
+        const below = r.bottom + 8;
+        const th = t.offsetHeight;
+        const top = below + th < innerHeight ? below : Math.max(4, r.top - th - 8);
+        t.style.top = top + 'px';
+        t.style.left = Math.max(8, Math.min(r.left, innerWidth - t.offsetWidth - 8)) + 'px';
+      };
+      const pick = (x, y) => {
+        host.style.display = 'none';
+        const el = document.elementFromPoint(x, y);
+        host.style.display = '';
+        return el && el !== document.documentElement ? el : null;
+      };
+      const move = (e) => {
+        if (!e.isTrusted) return;
+        const el = pick(e.clientX, e.clientY);
+        if (el && el !== current) {
+          current = el;
+          draw(el);
+        }
+      };
+      const block = (e) => {
+        if (!e.isTrusted) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      };
+      const click = (e) => {
+        block(e);
+        const el = pick(e.clientX, e.clientY);
+        if (!el) return;
+        const i = info(el);
+        const css =
+          `/* ${i.name} */\n` +
+          `width: ${i.w}px;\nheight: ${i.h}px;\n` +
+          `font: ${i.cs.fontWeight} ${px(i.cs.fontSize)}px/${i.cs.lineHeight === 'normal' ? 'normal' : px(i.cs.lineHeight) + 'px'} ${i.cs.fontFamily};\n` +
+          `color: ${i.color};\n` +
+          (i.bg !== W.none ? `background-color: ${i.bg};\n` : '') +
+          `padding: ${i.pad.split(' ').map((v) => v + 'px').join(' ')};\n` +
+          `margin: ${i.mar.split(' ').map((v) => v + 'px').join(' ')};\n` +
+          (i.radius ? `border-radius: ${i.radius}px;\n` : '');
+        send({ type: 'bolsillo-inspect-copy', name: i.name, css });
+      };
+      const key = (e) => {
+        if (e.key === 'Escape') {
+          block(e);
+          set(false);
+          send({ type: 'bolsillo-inspect-off' });
+        }
+      };
+      const scroll = () => current && draw(current);
+      const EVENTS = ['pointerdown', 'mousedown', 'mouseup', 'pointerup', 'touchstart', 'touchend', 'contextmenu', 'dblclick'];
+      const set = (v, lang) => {
+        if (lang) W = lang === 'en' ? WORDS_EN : WORDS_ES;
+        if (v === on) return;
+        on = v;
+        const de = document.documentElement;
+        if (on) {
+          if (!host) build();
+          host.style.display = '';
+          de.setAttribute('data-bolsillo-inspect', '');
+          window.addEventListener('mousemove', move, true);
+          window.addEventListener('click', click, true);
+          window.addEventListener('keydown', key, true);
+          window.addEventListener('scroll', scroll, true);
+          EVENTS.forEach((t) => window.addEventListener(t, block, true));
+        } else {
+          de.removeAttribute('data-bolsillo-inspect');
+          if (host) host.style.display = 'none';
+          current = null;
+          window.removeEventListener('mousemove', move, true);
+          window.removeEventListener('click', click, true);
+          window.removeEventListener('keydown', key, true);
+          window.removeEventListener('scroll', scroll, true);
+          EVENTS.forEach((t) => window.removeEventListener(t, block, true));
+        }
+      };
+      return { set };
+    })();
+
     // ---- órdenes del simulador para la captura de página completa ---------------
     let fixedEls = [];
     const setFixed = (mode) => {
@@ -228,6 +394,9 @@
           ih: window.innerHeight,
           y: window.scrollY,
         });
+      } else if (msg.cmd === 'inspect') {
+        INSPECT.set(!!msg.on, msg.lang);
+        respond({ ok: true });
       } else if (msg.cmd === 'scroll') {
         window.scrollTo({ top: msg.y, left: 0, behavior: 'instant' });
         requestAnimationFrame(() => requestAnimationFrame(() => respond({ y: window.scrollY })));

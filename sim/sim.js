@@ -67,6 +67,8 @@ const prefs = {
   recFormat: 'mp4',
   recScale: 2,
   intro: true,
+  capMode: 'fondo',
+  colors: [],
   rulers: false,
   grid: false,
   gridSize: 8,
@@ -101,6 +103,7 @@ const state = {
   rec: null,
   recFormatOnce: null,
   compare: false,
+  inspect: false,
   cmpFrames: [],
   cmpSyncUntil: 0,
   pageTitle: '',
@@ -162,6 +165,8 @@ async function loadPrefs() {
   if (!Array.isArray(prefs.custom)) prefs.custom = [];
   if (!prefs.sites || typeof prefs.sites !== 'object') prefs.sites = {};
   if (!Array.isArray(prefs.compareIds)) prefs.compareIds = [];
+  if (!Array.isArray(prefs.colors)) prefs.colors = [];
+  if (prefs.capMode !== 'exacta') prefs.capMode = 'fondo';
   if (prefs.capBg !== 'none' && prefs.capBg !== 'custom' && !CAP_BGS[prefs.capBg]) prefs.capBg = 'none';
 }
 
@@ -566,6 +571,7 @@ function fitCompare(cards) {
 function setCompare(on) {
   if (on === state.compare) return;
   if (on && state.rec) stopRecord();
+  if (on && state.inspect) setInspect(false);
   closePopover();
   state.compare = on;
   document.body.classList.toggle('compare', on);
@@ -598,6 +604,67 @@ function onCompareScroll(msg) {
     if (i === msg.cmp) return;
     chrome.tabs.sendMessage(state.tabId, { type: 'bolsillo-cmd', cmd: 'scrollRatio', ratio, cmp: i }).catch(() => {});
   });
+}
+
+// ------------------------------------------------------------------ herramientas de desarrollo
+function setInspect(on, tell = true) {
+  if (on && state.compare) return;
+  state.inspect = on;
+  document.body.classList.toggle('inspecting', on);
+  $('devInspect').setAttribute('aria-checked', String(on));
+  if (tell) pageCmd({ cmd: 'inspect', on, lang: getLang() });
+  if (on) toast('Inspector encendido: pasa el puntero por la página. Un clic copia los estilos.');
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (_) {
+    // Sin foco en esta ventana: el permiso de portapapeles de la extensión permite este camino.
+    const t = document.createElement('textarea');
+    t.value = text;
+    t.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  }
+}
+
+function renderColors() {
+  const box = $('devSwatches');
+  box.replaceChildren();
+  prefs.colors.forEach((c) => {
+    const b = h('button');
+    b.type = 'button';
+    b.style.background = c;
+    b.title = c;
+    b.setAttribute('aria-label', c);
+    b.dataset.c = c;
+    box.appendChild(b);
+  });
+  $('devColors').hidden = !prefs.colors.length;
+}
+
+async function pickColor() {
+  closePopover();
+  if (!window.EyeDropper) {
+    toast('Este navegador no trae el gotero de color.');
+    return;
+  }
+  try {
+    const { sRGBHex } = await new EyeDropper().open();
+    const c = sRGBHex.toLowerCase();
+    prefs.colors = [c, ...prefs.colors.filter((x) => x !== c)].slice(0, 12);
+    savePrefs();
+    renderColors();
+    await copyText(c);
+    toast(`Color ${c} copiado`);
+  } catch (_) {
+    // Se canceló con Esc.
+  }
 }
 
 // ------------------------------------------------------------------ abrir en el celular (QR)
@@ -1062,6 +1129,8 @@ function onFrameNavigation(details) {
 function onFrameCommitted(details) {
   if (details.tabId !== state.tabId) return;
   if (details.frameId === 0 || details.parentFrameId !== 0) return;
+  // La página nueva arranca sin inspector: se vuelve a encender cuando cargue.
+  if (state.inspect && !state.compare) setTimeout(() => state.inspect && pageCmd({ cmd: 'inspect', on: true, lang: getLang() }), 700);
   if (state.collapsed || state.kb.open) {
     state.collapsed = false;
     state.kb.open = false;
@@ -1254,6 +1323,10 @@ function renderSettings() {
   el.chkFixedTime.checked = !!prefs.fixedTime;
   el.chkAnnotate.checked = !!prefs.annotate;
   $('chkIntro').checked = prefs.intro !== false;
+  markSeg($('segCapMode'), prefs.capMode);
+  $('capModeHint').textContent = prefs.capMode === 'exacta'
+    ? 'Exacta: la página se agranda un momento y se fotografía tal cual se ve. Sale idéntica, incluido lo que dibuja con canvas o video.'
+    : 'En segundo plano: la página se dibuja aparte, sin moverse en pantalla. Casi siempre sale igual; si algo no aparece (un video, un mapa), usa Exacta.';
   $('chkRulers').checked = !!prefs.rulers;
   $('chkGrid').checked = !!prefs.grid;
   $('chkSite').checked = prefs.rememberSite !== false;
@@ -1470,6 +1543,84 @@ async function deliver(canvas, label, dest) {
   }
 }
 
+// ------------------------------------------------------------------ captura en segundo plano
+// La página se dibuja aparte, con modern-screenshot (lib/modern-screenshot.js, MIT), sin agrandar
+// nada en pantalla: se inyecta en el marco de la página, que se pinta a sí mismo a la escala
+// pedida. Encima se ponen la barra de estado, las barras del navegador y el teclado del simulador.
+async function pageRender(scale, full, maxPx) {
+  try {
+    const ms = globalThis.modernScreenshot;
+    const de = document.documentElement;
+    const body = document.body;
+    const W = innerWidth;
+    const H = full ? Math.max(de.scrollHeight, body ? body.scrollHeight : 0) : innerHeight;
+    const k = full ? Math.max(0.5, Math.min(scale, maxPx / H)) : scale;
+    const opaque = (c) => c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c);
+    const bg = [body, de].map((e) => e && getComputedStyle(e).backgroundColor).find(opaque) || '#ffffff';
+    const sx = scrollX;
+    const sy = scrollY;
+    const fetchFn = (url) =>
+      new Promise((res) => {
+        try {
+          chrome.runtime.sendMessage({ type: 'bolsillo-fetch', url }, (r) => res(r && r.data ? r.data : false));
+        } catch (_) {
+          res(false);
+        }
+      });
+    const canvas = await ms.domToCanvas(de, {
+      width: W, height: H, scale: k, backgroundColor: bg, fetchFn, timeout: 20000,
+      filter: (n) => !(n.nodeType === 1 && /^BOLSILLO-/.test(n.tagName)),
+      onCloneNode: (root) => {
+        if (full || !root || !root.style) return;
+        root.style.height = H + 'px';
+        root.style.overflow = 'hidden';
+        const b = root.querySelector && root.querySelector('body');
+        if (b) {
+          b.style.position = 'relative';
+          b.style.top = -sy + 'px';
+          b.style.left = -sx + 'px';
+        }
+      },
+    });
+    return { url: canvas.toDataURL('image/png'), k };
+  } catch (e) {
+    return { error: String((e && e.message) || e) };
+  }
+}
+
+async function renderPageImage(scale, full = false) {
+  const frames = await chrome.webNavigation.getAllFrames({ tabId: state.tabId });
+  const f = frames && frames.find((x) => x.parentFrameId === 0 && /^(https?|file):/i.test(x.url));
+  if (!f) throw new Error('la página no está lista');
+  const target = { tabId: state.tabId, frameIds: [f.frameId] };
+  await chrome.scripting.executeScript({ target, files: ['lib/modern-screenshot.js'] });
+  const [r] = await chrome.scripting.executeScript({ target, func: pageRender, args: [scale, full, 16000] });
+  const out = r && r.result;
+  if (!out || out.error || !out.url) throw new Error((out && out.error) || 'sin imagen');
+  return { img: await loadImage(out.url), k: out.k };
+}
+
+async function grabBackground(scale) {
+  const fr = state.frame;
+  const L = state.layout;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(fr.screen.w * scale);
+  canvas.height = Math.round(fr.screen.h * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = getComputedStyle(el.screen).backgroundColor || '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const [{ img }, ui] = await Promise.all([
+    renderPageImage(scale),
+    window.modernScreenshot.domToCanvas(el.ui, {
+      width: fr.screen.w, height: fr.screen.h, scale, backgroundColor: null,
+      filter: (n) => !(n.classList && n.classList.contains('guides')),
+    }),
+  ]);
+  ctx.drawImage(img, L.view.x * scale, L.view.y * scale, L.view.w * scale, L.view.h * scale);
+  ctx.drawImage(ui, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
 async function capture(kind, dest) {
   if (state.capturing) return;
   closePopover();
@@ -1478,6 +1629,23 @@ async function capture(kind, dest) {
     return;
   }
   const base = state.frame;
+  if (prefs.capMode !== 'exacta' && window.modernScreenshot) {
+    state.capturing = true;
+    el.split.setAttribute('aria-busy', 'true');
+    try {
+      const shot = await grabBackground(Number(prefs.captureScale) || 2);
+      const out = kind === 'frame' ? await composeWithFrame(shot, base) : shot;
+      state.capturing = false;
+      await deliver(out, kind === 'frame' ? 'marco' : 'pantalla', dest);
+      return;
+    } catch (e) {
+      console.warn('Bolsillo: la captura en segundo plano falló, se usa la exacta.', e);
+      toast('No se pudo en segundo plano. Se toma la captura exacta.');
+    } finally {
+      state.capturing = false;
+      el.split.removeAttribute('aria-busy');
+    }
+  }
   const { result: shot, error } = await captureSession(Number(prefs.captureScale) || 2, () =>
     grabRegion(0, 0, base.screen.w, base.screen.h)
   );
@@ -1505,6 +1673,27 @@ async function captureFullPage() {
   if (!state.url) {
     toast('Abre una página antes de capturar.');
     return;
+  }
+  if (prefs.capMode !== 'exacta' && window.modernScreenshot) {
+    state.capturing = true;
+    el.split.setAttribute('aria-busy', 'true');
+    let done = false;
+    try {
+      const { img } = await renderPageImage(Number(prefs.captureScale) || 2, true);
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      c.getContext('2d').drawImage(img, 0, 0);
+      state.capturing = false;
+      await deliver(c, 'pagina', 'file');
+      done = true;
+    } catch (e) {
+      console.warn('Bolsillo: la página completa en segundo plano falló, se usa la exacta.', e);
+    } finally {
+      state.capturing = false;
+      el.split.removeAttribute('aria-busy');
+    }
+    if (done) return;
   }
   const m = await pageCmd({ cmd: 'measure' });
   if (!m) {
@@ -2116,6 +2305,28 @@ function bind() {
   $('btnExit').addEventListener('click', exitSimulator);
   $('brand').addEventListener('click', () => playIntro());
   $('btnCompare').addEventListener('click', () => setCompare(!state.compare));
+  $('btnDev').addEventListener('click', () => {
+    renderColors();
+    togglePopover($('devMenu'), $('btnDev'), 'end');
+  });
+  $('devInspect').addEventListener('click', () => {
+    closePopover();
+    setInspect(!state.inspect);
+  });
+  $('devPicker').addEventListener('click', pickColor);
+  $('devSwatches').addEventListener('click', async (e) => {
+    const b = e.target.closest('button[data-c]');
+    if (!b) return;
+    await copyText(b.dataset.c);
+    toast(`Color ${b.dataset.c} copiado`);
+  });
+  $('segCapMode').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    prefs.capMode = b.dataset.v;
+    savePrefs();
+    renderSettings();
+  });
   $('btnQr').addEventListener('click', () => {
     renderQr();
     togglePopover($('qrPanel'), $('btnQr'), 'center');
@@ -2210,6 +2421,8 @@ function bind() {
       p: () => setPresent(true),
       g: toggleRecord,
       v: () => setCompare(!state.compare),
+      e: () => setInspect(!state.inspect),
+      o: pickColor,
       1: () => setMode('browser'),
       2: () => setMode('app'),
       3: () => setMode('full'),
@@ -2255,6 +2468,14 @@ function bind() {
     if (msg.cmp != null) {
       // Viene de un equipo de la comparación: solo interesa el desplazamiento.
       if (state.compare && msg.type === 'bolsillo-scroll') onCompareScroll(msg);
+      return;
+    }
+    if (msg.type === 'bolsillo-inspect-copy') {
+      copyText(msg.css).then((ok) => toast(ok ? `Estilos de ${msg.name} copiados` : 'No se pudieron copiar los estilos'));
+      return;
+    }
+    if (msg.type === 'bolsillo-inspect-off') {
+      setInspect(false, false);
       return;
     }
     if (msg.type === 'bolsillo-theme') {

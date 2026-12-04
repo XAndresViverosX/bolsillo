@@ -328,6 +328,7 @@
     'mousedown',
     (e) => {
       if (!e.isTrusted || e.button !== 0) return;
+      if (document.documentElement.hasAttribute('data-bolsillo-inspect')) return; // inspeccionando
       stopMomentum();
       g = {
         target: e.target,

@@ -581,7 +581,7 @@ html.booting body > :not(.intro) { opacity: 0; }
 body.capturing .guides, body.recording .guides { display: none; }
 
 /* ---------------------------------------------------------------- comparar */
-.cmp-view { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 18px 24px 22px; }
+.cmp-view { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 18px 24px 14px; }
 .cmp-view[hidden] { display: none; }
 .cmp-row { display: flex; align-items: flex-end; justify-content: center; }
 .cmp-card { position: relative; flex: none; display: flex; flex-direction: column; align-items: center; }
@@ -598,10 +598,11 @@ body.capturing .guides, body.recording .guides { display: none; }
 .cmp-add { flex: none; align-self: center; width: 120px; height: 200px; border: 1.5px dashed var(--line); border-radius: 22px; background: transparent; color: var(--muted); display: grid; place-items: center; align-content: center; gap: 8px; font-weight: 550; }
 .cmp-add:hover { color: var(--text); border-color: var(--accent); }
 .cmp-add .ico { width: 22px; height: 22px; }
-.cmp-sync { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.cmp-sync { margin: 0; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.cmp-label { position: relative; z-index: 1; }
 body.compare .stage-inner, body.compare .inspector { display: none; }
 body.compare .stage { position: relative; overflow: hidden; }
-body.compare :is(#btnRotate, #btnFold, #segView, #btnKb, #btnSafe, #btnInspector, #btnRec, #split, #btnDemo) { opacity: .35; pointer-events: none; }
+body.compare :is(#btnRotate, #btnFold, #segView, #btnKb, #btnSafe, #btnInspector, #btnDev, #btnRec, #split, #btnDemo) { opacity: .35; pointer-events: none; }
 body.compare #btnCompare { background: var(--raise-2); color: var(--text); }
 
 /* ---------------------------------------------------------------- QR */
@@ -612,3 +613,18 @@ body.compare #btnCompare { background: var(--raise-2); color: var(--text); }
 .qr-url { margin: 0; font-size: 12.5px; color: var(--text); word-break: break-all; max-height: 3.2em; overflow: hidden; }
 .qr-panel .hint { text-align: center; }
 .qr-panel .wide-btn { width: 100%; }
+
+/* ---------------------------------------------------------------- herramientas de desarrollo */
+.dev-menu { min-width: 270px; }
+.dev-menu button { display: flex; align-items: center; gap: 10px; }
+.dev-menu button .ico { width: 17px; height: 17px; color: var(--muted); flex: none; }
+.dev-menu button span { flex: 1; }
+.dev-menu button[aria-checked="true"] { background: rgba(var(--safe), .16); }
+.dev-menu button[aria-checked="true"] .ico { color: var(--accent); }
+.dev-colors { padding: 8px 11px 4px; border-top: 1px solid var(--line); margin-top: 5px; display: grid; gap: 7px; }
+.dev-colors[hidden] { display: none; }
+.dev-colors-title { font-size: 12px; color: var(--muted); font-weight: 600; }
+.dev-swatches { display: flex; flex-wrap: wrap; gap: 6px; }
+.dev-swatches button { width: 26px; height: 26px; padding: 0; border-radius: 7px; border: 0; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.dev-hint { padding: 6px 11px 4px; }
+body.inspecting #btnDev { background: rgba(var(--safe), .22); color: var(--text); }

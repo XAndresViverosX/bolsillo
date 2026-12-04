@@ -78,6 +78,9 @@
       <button class="btn" id="btnInspector" type="button" aria-pressed="false" aria-controls="inspector" title="Medidas del dispositivo (I)" aria-label="Medidas del dispositivo">
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="13" rx="2.4"/><path d="M12 3.5v13"/></svg>
       </button>
+      <button class="btn" id="btnDev" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="devMenu" title="Herramientas de desarrollo" aria-label="Herramientas de desarrollo">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 6 3 10l4 4M13 6l4 4-4 4M11.2 4.5 8.8 15.5"/></svg>
+      </button>
       <button class="btn" id="btnSettings" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="settingsPanel" title="Ajustes" aria-label="Ajustes">
         <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>
       </button>
@@ -173,6 +176,23 @@
     <button type="button" role="menuitem" data-shot="gif">Grabar un GIF</button>
   </div>
 
+  <!-- Herramientas de desarrollo -->
+  <div class="popover menu dev-menu" id="devMenu" role="menu" hidden>
+    <button type="button" role="menuitemcheckbox" aria-checked="false" id="devInspect">
+      <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 3.5h8M3.5 3.5v8M9 9l7.5 2.6-3.1 1.5-1.5 3.1z"/></svg>
+      <span>Inspeccionar elementos</span><kbd>E</kbd>
+    </button>
+    <button type="button" role="menuitem" id="devPicker">
+      <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="m11.5 5.5 3 3M4 16l1-3.5 7.5-7.5a2.1 2.1 0 0 1 3 3L8 15.5z"/></svg>
+      <span>Gotero de color</span><kbd>O</kbd>
+    </button>
+    <div class="dev-colors" id="devColors" hidden>
+      <span class="dev-colors-title">Colores recientes</span>
+      <div class="dev-swatches" id="devSwatches"></div>
+    </div>
+    <p class="hint dev-hint">Con el inspector, un clic copia los estilos del elemento. Esc lo apaga.</p>
+  </div>
+
   <!-- Abrir en el celular -->
   <section class="popover qr-panel" id="qrPanel" role="dialog" aria-labelledby="qrTitle" hidden>
     <h2 id="qrTitle">Abrir en tu celular</h2>
@@ -240,6 +260,14 @@
 
       <section class="group">
         <h3 class="group-head"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.2c0-.9.7-1.6 1.6-1.6h1.6l1-1.6h5.6l1 1.6h1.6c.9 0 1.6.7 1.6 1.6v6.6c0 .9-.7 1.6-1.6 1.6H4.6c-.9 0-1.6-.7-1.6-1.6z"/><circle cx="10" cy="10.3" r="2.7"/></svg>Capturas</h3>
+        <div class="field">
+          <span class="field-label" id="lblCapMode">Cómo se toma</span>
+          <div class="seg" id="segCapMode" role="radiogroup" aria-labelledby="lblCapMode">
+            <button type="button" data-v="fondo">En segundo plano</button>
+            <button type="button" data-v="exacta">Exacta</button>
+          </div>
+          <p class="hint" id="capModeHint"></p>
+        </div>
         <div class="field">
           <span class="field-label" id="lblRes">Resolución</span>
           <div class="seg" id="segRes" role="radiogroup" aria-labelledby="lblRes">
@@ -356,6 +384,8 @@
           <div><dt><kbd>I</kbd></dt><dd>Medidas</dd></div>
           <div><dt><kbd>F</kbd></dt><dd>Plegar</dd></div>
           <div><dt><kbd>V</kbd></dt><dd>Comparar</dd></div>
+          <div><dt><kbd>E</kbd></dt><dd>Inspeccionar</dd></div>
+          <div><dt><kbd>O</kbd></dt><dd>Gotero</dd></div>
           <div><dt><kbd>Esc</kbd></dt><dd>Cerrar</dd></div>
         </dl>
         <p class="hint">Funcionan cuando el foco no está dentro de la página.</p>
@@ -403,6 +433,7 @@
   <div class="cap-note" id="capNote" hidden><b>Tomando la captura</b><span id="capNoteStep"></span><small>La página se agranda un momento para fotografiarla a más resolución.</small></div>
 
   <script src="../lib/gsap.min.js"></script>
+  <script src="../lib/modern-screenshot.js"></script>
   <script type="module" src="sim.js"></script>
 </body>
 </html>

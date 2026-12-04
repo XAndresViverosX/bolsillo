@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.12.1-5B6CF9?style=flat-square" alt="versión 3.12.1">
+  <img src="https://img.shields.io/badge/versión-3.13.0-5B6CF9?style=flat-square" alt="versión 3.13.0">
   <img src="https://img.shields.io/badge/licencia-MIT-2EA44F?style=flat-square" alt="licencia MIT">
   <img src="https://img.shields.io/badge/sin_frameworks-ni_compilación-151827?style=flat-square" alt="sin frameworks ni compilación">
   <img src="https://img.shields.io/github/last-commit/XAndresViverosX/bolsillo?label=%C3%BAltimo%20cambio&color=5B6CF9&style=flat-square" alt="último cambio">
@@ -78,6 +78,17 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
 <img src="docs/comparar.png" alt="La misma página en un iPhone, un Galaxy, un Pixel y un iPad lado a lado">
 
 Con el botón de comparar (o la tecla `V`) la misma página se abre en varios equipos a la vez, a la misma escala para que se note la diferencia de tamaño. Al desplazar uno, los demás bajan a la misma altura. Arranca con tus favoritos y se agregan o quitan equipos ahí mismo, hasta cinco.
+
+### Herramientas de desarrollo
+
+<img src="docs/inspector.png" alt="Inspector de elementos sobre una tarjeta de producto" width="560">
+
+- **Inspector de elementos (`E`):** al pasar el puntero se marca la caja del elemento con su contenido, relleno y margen, y una ficha muestra tamaño, tipografía, colores, relleno, margen y radio. Un clic copia esos estilos como CSS.
+- **Gotero de color (`O`):** toma el color de cualquier punto de la pantalla, lo copia en hexadecimal y guarda los últimos doce en el menú.
+
+### Capturas sin mover la pantalla
+
+Por defecto las capturas se toman en segundo plano: la página se dibuja aparte a la resolución pedida, sin agrandarse en pantalla. Si algo no aparece (un video, un mapa, un canvas), en Ajustes se cambia a *Exacta*, que agranda la página un momento y la fotografía tal cual.
 
 ### Más herramientas
 
@@ -157,6 +168,8 @@ Atajos, cuando el foco no está dentro de la página:
 | `F` | Plegar o desplegar |
 | `P` | Demostración a pantalla completa |
 | `V` | Comparar equipos lado a lado |
+| `E` | Inspeccionar elementos |
+| `O` | Gotero de color |
 
 ![iPad Air apaisado](docs/tablet.png)
 
@@ -168,7 +181,7 @@ La extensión abre una página propia y carga el sitio en un `iframe` del tamañ
 - Envía el User-Agent del dispositivo y lo expone también en `navigator`.
 - Inyecta dos scripts en la página simulada: uno convierte el mouse en toques y desplazamiento, el otro avisa al simulador del color de la página, el foco de los campos y el desplazamiento.
 
-Las capturas a 2x y 3x se hacen agrandando la página un momento y fotografiándola por partes con `captureVisibleTab`. El video usa `getDisplayMedia` con recorte por región, WebCodecs para codificar en H.264 y [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) para escribir el archivo.
+Las capturas en segundo plano inyectan [modern-screenshot](https://github.com/qq15725/modern-screenshot) en el marco de la página (`chrome.scripting`), que se dibuja a sí misma a 2x o 3x; las imágenes y fuentes se piden desde el service worker para evitar el bloqueo entre sitios. Las capturas exactas agrandan la página un momento y la fotografían por partes con `captureVisibleTab`. El video usa `getDisplayMedia` con recorte por región, WebCodecs para codificar en H.264 y [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) para escribir el archivo.
 
 No envía datos a ningún servidor. Las preferencias se guardan en el almacenamiento local del navegador.
 
@@ -214,6 +227,7 @@ Las piezas de terceros conservan su propia licencia:
 
 - Tipografía [Geist](https://github.com/vercel/geist-font), licencia SIL Open Font (`fonts/OFL.txt`).
 - [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) de Vanilagy, licencia MIT (`lib/mp4-muxer.LICENSE.txt`).
+- [modern-screenshot](https://github.com/qq15725/modern-screenshot), licencia MIT (`lib/modern-screenshot.LICENSE.txt`).
 - [gifenc](https://github.com/mattdesl/gifenc) de Matt DesLauriers, licencia MIT (`lib/gifenc.LICENSE.txt`).
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase, licencia MIT (aviso dentro de `lib/qrcode.mjs`).
 - [GSAP](https://gsap.com) de GreenSock, gratuito bajo su [licencia estándar](https://gsap.com/standard-license) (`lib/gsap.LICENSE.txt`).

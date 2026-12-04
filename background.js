@@ -48,3 +48,30 @@ function leftSimulator(details) {
 }
 chrome.webNavigation.onBeforeNavigate.addListener(leftSimulator);
 chrome.webNavigation.onCommitted.addListener(leftSimulator);
+
+// La captura en segundo plano necesita las imágenes y fuentes de la página como datos. Las pide
+// aquí, donde los permisos de la extensión evitan el bloqueo entre sitios. Solo atiende a la
+// página que está dentro del simulador.
+chrome.runtime.onMessage.addListener((msg, sender, respond) => {
+  if (!msg || msg.type !== 'bolsillo-fetch' || typeof msg.url !== 'string') return;
+  if (!sender.tab || !sender.tab.url || !sender.tab.url.startsWith(SIM_URL) || !sender.frameId) return;
+  if (!/^https?:/i.test(msg.url)) {
+    respond({ data: false });
+    return;
+  }
+  (async () => {
+    try {
+      const res = await fetch(msg.url, { credentials: 'include' });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      if (blob.size > 15e6) throw new Error('muy grande');
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      respond({ data: `data:${blob.type || 'application/octet-stream'};base64,${btoa(bin)}` });
+    } catch (_) {
+      respond({ data: false });
+    }
+  })();
+  return true;
+});
