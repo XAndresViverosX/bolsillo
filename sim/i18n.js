@@ -215,6 +215,7 @@ const EN = {
   'El GIF llegó a 30 segundos. Se guarda hasta ahí.': 'The GIF reached 30 seconds. It is saved up to there.',
   'Guardando': 'Saving',
   'salió en blanco': 'it came out blank',
+  'salió vacía': 'it came out empty',
   'salió distinta a la pantalla': 'it did not match the screen',
   'la página tardó demasiado': 'the page took too long',
   'Tomando la captura…': 'Taking the screenshot…',

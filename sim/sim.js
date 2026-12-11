@@ -1529,6 +1529,7 @@ async function captureSession(want, work) {
 }
 
 async function deliver(canvas, label, dest) {
+  el.toast.classList.remove('show'); // quita el aviso de "Tomando la captura…"
   if (dest === 'annotate') {
     openAnnotator(canvas, {
       onSave: (out) => deliver(out, label + '_anotada', 'file'),
@@ -1683,6 +1684,16 @@ async function grabBackground(scale) {
       filter: (n) => !(n.classList && n.classList.contains('guides')),
     }),
   ]);
+  // Si la página salió transparente (el navegador no la dibujó), no se usa.
+  const probe = document.createElement('canvas');
+  probe.width = 24;
+  probe.height = 48;
+  const px = probe.getContext('2d', { willReadFrequently: true });
+  px.drawImage(img, 0, 0, 24, 48);
+  const data = px.getImageData(0, 0, 24, 48).data;
+  let alpha = 0;
+  for (let i = 3; i < data.length; i += 4) alpha += data[i];
+  if (alpha / (data.length / 4) < 128) throw new Error('salió vacía');
   ctx.drawImage(img, L.view.x * scale, L.view.y * scale, L.view.w * scale, L.view.h * scale);
   ctx.drawImage(ui, 0, 0, canvas.width, canvas.height);
   return canvas;
@@ -1702,14 +1713,14 @@ async function capture(kind, dest) {
     el.split.setAttribute('aria-busy', 'true');
     try {
       // Primero una foto de lo que se ve, para comparar; después el aviso (que podría taparla).
-      const ref = await grabVisibleScreen().catch(() => null);
+      const ref = await grabVisibleScreen().catch((e) => {
+        throw new Error('no se pudo comparar con la pantalla: ' + e.message);
+      });
       toastHold('Tomando la captura…');
       const shot = await grabBackground(Number(prefs.captureScale) || 2);
-      if (ref) {
-        const { diff, flat } = imageDiff(shot, ref);
-        console.info('Bolsillo: diferencia con la pantalla', diff.toFixed(1), flat ? '(lisa)' : '');
-        if (diff > 24 || flat) throw new Error(flat ? 'salió en blanco' : 'salió distinta a la pantalla');
-      }
+      const { diff, flat } = imageDiff(shot, ref);
+      console.info('Bolsillo: diferencia con la pantalla', diff.toFixed(1), flat ? '(lisa)' : '');
+      if (diff > 24 || flat) throw new Error(flat ? 'salió en blanco' : 'salió distinta a la pantalla');
       const out = kind === 'frame' ? await composeWithFrame(shot, base) : shot;
       state.capturing = false;
       await deliver(out, kind === 'frame' ? 'marco' : 'pantalla', dest);
@@ -1815,9 +1826,10 @@ async function captureFullPage() {
         const dstY = Math.round(y * A);
         const hpx = Math.min(tile.height - srcY, canvas.height - dstY);
         if (hpx > 0) ctx.drawImage(tile, 0, srcY, tile.width, hpx, 0, dstY, tile.width, hpx);
-        y = real + view.h;
         i++;
-        if (i > 80) break;
+        // Si la página ya no baja más (o no se deja desplazar), se terminó.
+        if (last || real < y - 1 || i > 80) break;
+        y = real + view.h;
       }
     } finally {
       if (!single) await pageCmd({ cmd: 'fixed', mode: 'show' });
