@@ -1638,15 +1638,17 @@ async function grabVisibleScreen() {
 }
 
 // Diferencia media (0 a 255) entre dos imágenes reducidas a una cuadrícula pequeña.
-function imageDiff(a, b) {
-  const W = 36;
-  const H = Math.max(1, Math.round((W * a.height) / a.width));
+// Solo se compara la zona de la página (rect en fracciones del ancho y alto de la pantalla):
+// la barra de estado y las del navegador las dibuja Bolsillo y siempre coinciden.
+function imageDiff(a, b, rect = { x: 0, y: 0, w: 1, h: 1 }) {
+  const W = 40;
+  const H = Math.max(1, Math.round((W * rect.h * a.height) / (rect.w * a.width)));
   const px = (src) => {
     const c = document.createElement('canvas');
     c.width = W;
     c.height = H;
     const x = c.getContext('2d', { willReadFrequently: true });
-    x.drawImage(src, 0, 0, W, H);
+    x.drawImage(src, rect.x * src.width, rect.y * src.height, rect.w * src.width, rect.h * src.height, 0, 0, W, H);
     return x.getImageData(0, 0, W, H).data;
   };
   const pa = px(a);
@@ -1665,7 +1667,9 @@ function imageDiff(a, b) {
     return Math.sqrt(g.reduce((x, y) => x + (y - m) ** 2, 0) / g.length);
   };
   // Una captura casi lisa cuando la pantalla tiene detalle es una captura en blanco.
-  return { diff: sum / n, flat: std(ga) < 0.4 * std(gb) };
+  const sa = std(ga);
+  const sb = std(gb);
+  return { diff: sum / n, flat: sb > 4 && sa < 0.5 * sb, sa, sb };
 }
 
 async function grabBackground(scale) {
@@ -1718,9 +1722,12 @@ async function capture(kind, dest) {
       });
       toastHold('Tomando la captura…');
       const shot = await grabBackground(Number(prefs.captureScale) || 2);
-      const { diff, flat } = imageDiff(shot, ref);
-      console.info('Bolsillo: diferencia con la pantalla', diff.toFixed(1), flat ? '(lisa)' : '');
-      if (diff > 24 || flat) throw new Error(flat ? 'salió en blanco' : 'salió distinta a la pantalla');
+      const L = state.layout;
+      const fr = state.frame;
+      const area = { x: L.view.x / fr.screen.w, y: L.view.y / fr.screen.h, w: L.view.w / fr.screen.w, h: L.view.h / fr.screen.h };
+      const { diff, flat, sa, sb } = imageDiff(shot, ref, area);
+      console.info(`Bolsillo: diferencia con la pantalla ${diff.toFixed(1)}, detalle ${sa.toFixed(1)} contra ${sb.toFixed(1)}`);
+      if (diff > 20 || flat) throw new Error(flat ? 'salió en blanco' : 'salió distinta a la pantalla');
       const out = kind === 'frame' ? await composeWithFrame(shot, base) : shot;
       state.capturing = false;
       await deliver(out, kind === 'frame' ? 'marco' : 'pantalla', dest);
