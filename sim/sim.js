@@ -5,7 +5,7 @@ import { buildKeyboard, keyboardHeight, keyboardClass } from '../lib/keyboard.js
 import { openAnnotator } from './annotate.js';
 import { recordMp4, mp4Available } from './recorder.js';
 import { autoLang, setLang, getLang, startTranslator } from './i18n.js';
-import { playIntro, playExit } from './intro.js';
+import { playIntro, playExit, playFold } from './intro.js';
 import { recordGif } from './gif.js';
 import qrcode from '../lib/qrcode.mjs';
 
@@ -364,7 +364,7 @@ function renderReadout() {
   );
 }
 
-async function setDevice(id) {
+async function setDevice(id, opts = {}) {
   if (state.rec) stopRecord();
   const prev = state.device;
   state.device = findDevice(id);
@@ -383,8 +383,9 @@ async function setDevice(id) {
   renderDeviceList();
   renderSettings();
   const d = state.device;
-  const folding = prev && prev.pair === d.id;
-  animateDevice(folding ? (d.vw > prev.vw ? 'unfold' : 'fold') : 'swap');
+  if (opts.quiet) return;
+  const isFold = prev && prev.pair === d.id;
+  animateDevice(isFold ? (d.vw > prev.vw ? 'unfold' : 'fold') : 'swap');
 }
 
 function rotate() {
@@ -401,6 +402,137 @@ function rotate() {
     state.iframe.contentWindow.postMessage({ __bolsillo: { sw: vp.w, sh: vp.h } }, '*');
   } catch (_) {}
   renderSettings();
+}
+
+// ------------------------------------------------------------------ pliegue y bisagra
+// El pliegue de la pantalla interior se nota apenas: una franja con un poco de sombra a los lados
+// y un brillo en el centro. En los equipos de dos pantallas (Surface Duo) hay una bisagra de verdad.
+function renderFold(L) {
+  const d = state.device;
+  if (!d.crease && !d.hinge) return;
+  const vertical = (d.crease ? d.crease.axis === 'y' : true) !== !!state.landscape;
+  const pos = (w, el) => {
+    Object.assign(el.style, vertical
+      ? { left: (L.W - w) / 2 + 'px', top: 0, width: w + 'px', height: L.H + 'px' }
+      : { top: (L.H - w) / 2 + 'px', left: 0, height: w + 'px', width: L.W + 'px' });
+  };
+  const dir = vertical ? '90deg' : '180deg';
+  if (d.crease) {
+    const k = d.crease.k ?? 1;
+    const c = h('div', 'crease');
+    pos(26, c);
+    c.style.background =
+      `linear-gradient(${dir}, transparent 0%, rgba(0,0,0,${(0.035 * k).toFixed(3)}) 30%, rgba(255,255,255,${(0.06 * k).toFixed(3)}) 47%, ` +
+      `rgba(0,0,0,${(0.05 * k).toFixed(3)}) 53%, rgba(255,255,255,${(0.025 * k).toFixed(3)}) 70%, transparent 100%)`;
+    el.ui.appendChild(c);
+  }
+  if (d.hinge) {
+    const g = h('div', 'hinge');
+    pos(d.hinge, g);
+    g.style.background = `linear-gradient(${dir}, #050506 0%, #1d1f23 22%, #3a3d43 48%, #24262a 62%, #08090a 100%)`;
+    el.ui.appendChild(g);
+  }
+}
+
+// ------------------------------------------------------------------ plegar y desplegar en 3D
+// Foto del equipo tal como se ve ahora (sin agrandar nada).
+async function grabDeviceShot() {
+  const dataUrl = await chrome.tabs.captureVisibleTab(state.windowId, { format: 'png' });
+  const img = await loadImage(dataUrl);
+  const r = el.device.getBoundingClientRect();
+  const k = img.naturalWidth / window.innerWidth;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(r.width * k));
+  c.height = Math.max(1, Math.round(r.height * k));
+  c.getContext('2d').drawImage(img, r.left * k, r.top * k, r.width * k, r.height * k, 0, 0, c.width, c.height);
+  return c;
+}
+
+// Imagen del equipo de destino mientras su página carga: el marco nuevo con el contenido de antes,
+// difuminado, dentro de la pantalla.
+async function targetImage(content) {
+  const fr = state.frame;
+  const s = state.scale;
+  const k = window.devicePixelRatio || 1;
+  const c = document.createElement('canvas');
+  c.width = Math.round(fr.width * s * k);
+  c.height = Math.round(fr.height * s * k);
+  const ctx = c.getContext('2d');
+  ctx.scale(s * k, s * k);
+  const sc = fr.screen;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(sc.x, sc.y, sc.w, sc.h, sc.r || 0);
+  ctx.clip();
+  ctx.fillStyle = getComputedStyle(el.screen).backgroundColor || '#fff';
+  ctx.fillRect(sc.x, sc.y, sc.w, sc.h);
+  if (content) {
+    const r = Math.max(sc.w / content.width, sc.h / content.height);
+    const w = content.width * r;
+    const hh = content.height * r;
+    ctx.globalAlpha = 0.85;
+    ctx.filter = 'blur(10px) saturate(1.1)';
+    ctx.drawImage(content, sc.x + (sc.w - w) / 2, sc.y + (sc.h - hh) / 2, w, hh);
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  const svg = await loadImage('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(fr.svg));
+  ctx.drawImage(svg, 0, 0, fr.width, fr.height);
+  return c;
+}
+
+let folding = false;
+async function toggleFold() {
+  const prev = state.device;
+  if (!prev.pair || folding) return;
+  const next = findDevice(prev.pair);
+  const opening = next.vw * next.vh > prev.vw * prev.vh;
+  if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches || state.compare) {
+    setDevice(prev.pair);
+    return;
+  }
+  folding = true;
+  // El color del equipo es el mismo cerrado y abierto.
+  const hex = prefs.finishes[prev.id];
+  if (hex && next.finishes.some((f) => f.hex === hex)) prefs.finishes[next.id] = hex;
+  try {
+    const before = el.device.getBoundingClientRect();
+    const shot = await grabDeviceShot().catch(() => null);
+    await setDevice(prev.pair, { quiet: true });
+    el.device.style.visibility = 'hidden';
+    await new Promise((r) => requestAnimationFrame(r));
+    const after = el.device.getBoundingClientRect();
+    // Contenido de la pantalla de antes, recortado, para pintarlo difuminado en la de destino.
+    let content = null;
+    if (shot) {
+      const pf = buildFrame(prev, { landscape: state.landscape, finish: prefs.finishes[prev.id] || prev.finishes[0].hex });
+      const k = shot.width / pf.width;
+      content = document.createElement('canvas');
+      content.width = Math.max(1, Math.round(pf.screen.w * k));
+      content.height = Math.max(1, Math.round(pf.screen.h * k));
+      content.getContext('2d').drawImage(shot, pf.screen.x * k, pf.screen.y * k, pf.screen.w * k, pf.screen.h * k, 0, 0, content.width, content.height);
+    }
+    const made = (await targetImage(content)).toDataURL('image/png');
+    const was = shot ? shot.toDataURL('image/png') : made;
+    const axis = (prev.flip || next.flip ? 'x' : 'y') === 'y' ? (state.landscape ? 'x' : 'y') : state.landscape ? 'y' : 'x';
+    const rect = (r) => ({ left: r.left, top: r.top, width: r.width, height: r.height });
+    const done = await playFold({
+      opening,
+      axis,
+      open: rect(opening ? after : before),
+      closed: rect(opening ? before : after),
+      openSrc: opening ? made : was,
+      closedSrc: opening ? was : made,
+    });
+    el.device.style.visibility = '';
+    if (typeof done === 'function') done();
+  } catch (e) {
+    console.warn('Bolsillo: no se pudo animar el pliegue', e);
+    el.device.style.visibility = '';
+  } finally {
+    folding = false;
+  }
 }
 
 // ------------------------------------------------------------------ guías: reglas y cuadrícula
@@ -804,6 +936,7 @@ function renderChrome() {
   const browser = prefs.mode === 'browser';
   el.screen.style.background = page;
   el.ui.replaceChildren();
+  renderFold(L);
   renderGuides(L);
 
   const block = (css, bg) => {
@@ -2076,9 +2209,6 @@ async function toggleRecord() {
 }
 
 // ------------------------------------------------------------------ acciones sueltas
-function toggleFold() {
-  if (state.device.pair) setDevice(state.device.pair);
-}
 
 // Una tecla del teclado en pantalla.
 function pressKey(k) {

@@ -202,3 +202,84 @@ export function playExit() {
     tl.to(q('.intro-logo'), { scale: 0.9, opacity: 0, duration: 0.25, ease: 'power2.in' }, 1.22);
   });
 }
+
+// ---------------------------------------------------------------------------------------------
+// Plegar y desplegar en 3D. El equipo se arma con dos mitades: una queda quieta y la otra
+// (la "tapa") gira sobre la bisagra. Por delante, la tapa lleva la mitad de la pantalla abierta;
+// por detrás, la pantalla exterior del equipo cerrado. axis 'y' es un libro (Fold, Pixel Fold,
+// iPhone Duo, Surface Duo) y axis 'x' una concha (Flip).
+//
+// o: { opening, axis, open: {left, top, width, height}, closed: {...}, openSrc, closedSrc }
+export function playFold(o) {
+  if (!gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+  const O = o.open;
+  const C = o.closed;
+  const book = o.axis === 'y';
+  const rot = book ? 'rotationY' : 'rotationX';
+  const ov = document.createElement('div');
+  ov.className = 'fold3d';
+  const wrap = document.createElement('div');
+  wrap.className = 'fold3d-wrap';
+  Object.assign(wrap.style, { left: O.left + 'px', top: O.top + 'px', width: O.width + 'px', height: O.height + 'px' });
+  const face = (cls, src, size, pos) => {
+    const f = document.createElement('div');
+    f.className = cls;
+    f.style.backgroundImage = `url("${src}")`;
+    f.style.backgroundSize = size;
+    f.style.backgroundPosition = pos;
+    const shade = document.createElement('div');
+    shade.className = 'fold3d-shade';
+    f.appendChild(shade);
+    return f;
+  };
+  const full = `${O.width}px ${O.height}px`;
+  // Mitad quieta: izquierda (libro) o inferior (concha).
+  const still = face('fold3d-still', o.openSrc, full, book ? '0 0' : `0 ${-O.height / 2}px`);
+  Object.assign(still.style, book
+    ? { left: 0, top: 0, width: O.width / 2 + 'px', height: O.height + 'px' }
+    : { left: 0, top: O.height / 2 + 'px', width: O.width + 'px', height: O.height / 2 + 'px' });
+  // Tapa: derecha (libro) o superior (concha), con la bisagra en el borde que toca a la otra mitad.
+  const flap = document.createElement('div');
+  flap.className = 'fold3d-flap';
+  Object.assign(flap.style, book
+    ? { left: O.width / 2 + 'px', top: 0, width: O.width / 2 + 'px', height: O.height + 'px', transformOrigin: '0% 50%' }
+    : { left: 0, top: 0, width: O.width + 'px', height: O.height / 2 + 'px', transformOrigin: '50% 100%' });
+  const front = face('fold3d-face', o.openSrc, full, book ? `${-O.width / 2}px 0` : '0 0');
+  const back = face('fold3d-face fold3d-back', o.closedSrc, '100% 100%', '0 0');
+  back.style.transform = book ? 'rotateY(180deg)' : 'rotateX(180deg)';
+  flap.append(front, back);
+  wrap.append(still, flap);
+  ov.appendChild(wrap);
+  document.body.appendChild(ov);
+
+  // Transformación que pone la mitad quieta exactamente donde está (o estará) el equipo cerrado.
+  const half = book ? { x: 0, y: 0, w: O.width / 2, h: O.height } : { x: 0, y: O.height / 2, w: O.width, h: O.height / 2 };
+  const sx = C.width / half.w;
+  const sy = C.height / half.h;
+  const atClosed = { x: C.left - O.left - sx * half.x, y: C.top - O.top - sy * half.y, scaleX: sx, scaleY: sy };
+  const atOpen = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
+  const shades = [front.lastChild, back.lastChild];
+  const stillShade = still.lastChild;
+  const light = () => {
+    // Más sombra cuanto más de canto está la tapa (90°), como si le diera menos luz.
+    const a = Math.abs(gsap.getProperty(flap, rot));
+    const edge = Math.sin((a * Math.PI) / 180);
+    shades.forEach((s) => (s.style.opacity = (0.42 * edge).toFixed(3)));
+    stillShade.style.opacity = (0.22 * edge).toFixed(3);
+  };
+
+  return new Promise((resolve) => {
+    const tl = gsap.timeline({ onUpdate: light, onComplete: () => resolve(() => gsap.to(ov, { opacity: 0, duration: 0.18, onComplete: () => ov.remove() })) });
+    if (o.opening) {
+      gsap.set(wrap, atClosed);
+      gsap.set(flap, { [rot]: -180 });
+      tl.to(wrap, { ...atOpen, duration: 0.38, ease: 'power2.inOut' }, 0);
+      tl.to(flap, { [rot]: 0, duration: 0.78, ease: 'power3.inOut' }, 0.14);
+    } else {
+      gsap.set(wrap, atOpen);
+      gsap.set(flap, { [rot]: 0 });
+      tl.to(flap, { [rot]: -180, duration: 0.72, ease: 'power3.inOut' }, 0);
+      tl.to(wrap, { ...atClosed, duration: 0.36, ease: 'power2.inOut' }, 0.56);
+    }
+  });
+}

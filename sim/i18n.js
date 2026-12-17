@@ -267,6 +267,8 @@ const PATTERNS = [
   [/^Detener (\d+:\d\d)$/, 'Stop $1'],
   [/^(.+), (\d{4})\. (Vertical|Horizontal)\.$/, (m) => `${m[1]}, ${m[2]}. ${tr(m[3])}.`],
   [/^Paso (\d+) de (\d+)$/, 'Step $1 of $2'],
+  [/^(.+) abierto$/, '$1 open'],
+  [/^(.+) cerrado$/, '$1 closed'],
   [/^Parte (\d+) de (\d+)$/, 'Part $1 of $2'],
   [/^Agregar a favoritos: iPhone SE \(3\.ª gen\.\)$/, 'Add to favorites: iPhone SE (3rd gen)'],
 ];

@@ -18,7 +18,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/versión-3.13.4-5B6CF9?style=flat-square" alt="versión 3.13.4">
+  <img src="https://img.shields.io/badge/versión-3.14.0-5B6CF9?style=flat-square" alt="versión 3.14.0">
   <img src="https://img.shields.io/badge/licencia-MIT-2EA44F?style=flat-square" alt="licencia MIT">
   <img src="https://img.shields.io/badge/sin_frameworks-ni_compilación-151827?style=flat-square" alt="sin frameworks ni compilación">
   <img src="https://img.shields.io/github/last-commit/XAndresViverosX/bolsillo?label=%C3%BAltimo%20cambio&color=5B6CF9&style=flat-square" alt="último cambio">
@@ -50,8 +50,8 @@ Sirve para dos cosas: revisar cómo se porta un sitio en pantallas pequeñas mie
   <tr>
     <td width="50%" valign="top">
       <img src="docs/dispositivos.png" alt="Lista de dispositivos con buscador y favoritos">
-      <h3>30 equipos, medidos de verdad</h3>
-      iPhone, iPad, Samsung Galaxy, Pixel, Xiaomi, OnePlus, Honor y Huawei, con buscador, filtros y favoritos. El marco se dibuja con las medidas reales del cuerpo y del panel, no con una imagen.
+      <h3>33 equipos, medidos de verdad</h3>
+      iPhone (también el iPhone Duo), iPad, Samsung Galaxy, Pixel, Xiaomi, OnePlus, Honor, Huawei y Surface Duo, con buscador, filtros y favoritos. El marco se dibuja con las medidas reales del cuerpo y del panel, no con una imagen.
     </td>
     <td width="50%" valign="top">
       <img src="docs/teclado.png" alt="Teclado en pantalla escribiendo en un campo">
@@ -99,7 +99,7 @@ Por defecto las capturas se toman en segundo plano: la página se dibuja aparte 
 
 ### Dispositivos
 
-- Plegables con botón para pasar de la pantalla exterior a la interior.
+- Plegables (Galaxy Z Fold7 y Z Flip7, Pixel 10 Pro Fold, iPhone Duo, Surface Duo 2) que se abren y cierran con una animación en 3D: la tapa gira sobre la bisagra con su sombra. Abiertos, el pliegue de la pantalla se nota muy suave, y el Surface Duo 2 muestra la bisagra entre sus dos pantallas.
 - Formulario para crear dispositivos propios con sus medidas.
 - Rotación y varios acabados por equipo.
 
